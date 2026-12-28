@@ -8,15 +8,6 @@
   <meta name="theme-color" content="#060e2b">
   <title>History Capsules · The Time Archive</title>
   <link rel="icon" href="data:,">
-<script>
-(function(){
- if(/[?&]full=1(?:&|$)/.test(location.search))return;
- var agent=navigator.userAgent;
- var simple=/seewo|希沃|BG86ED/i.test(agent)||!window.CSS||!CSS.supports||!CSS.supports('inset','0')||!CSS.supports('aspect-ratio','1')||
-   (/Android/i.test(agent)&&(!window.WebGL2RenderingContext||!window.DecompressionStream||/; wv\)/i.test(agent)));
- if(simple)location.replace("screen.html"+location.hash);
-})();
-</script>
 <style>:root {
   color-scheme: dark;
   --ink: #f5ead1;
@@ -454,14 +445,225 @@ if (!('showModal' in document.createElement('dialog'))) {
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h);return this};
 })();
 </script>
-<style>
- .board-link,#board-work,#reload-work{display:inline-block;border:1px solid #b59968;border-radius:25px;background:rgba(9,17,35,.58);padding:9px 15px;font:14px/1.2 var(--label);color:#f6dfaa;white-space:nowrap;text-decoration:none}
- .board-link:hover,#board-work:hover{color:#fff4dc;border-color:#fff4dc}
- #viewer,#frame-mount iframe{left:0;right:0;top:0;bottom:0}
- #arrival{left:0;right:0;bottom:0;top:54px}
- @supports not (height:100dvh){#installation{--edge:3.5vw}.entries{--port:52px;--space:15px}.hud{top:20px}.controls{bottom:20px}}
- @media(max-width:540px){.board-link{font-size:12px;padding:7px 8px}.hud{left:12px;right:10px}.hud-tools{gap:2px}.identity h1{font-size:20px}.hud:has(#skip:not([hidden])) .board-link{display:none}}
- </style></head>
+<style>/* Older WebViews ignore inset entirely. Keep overlays, hit areas and frames aligned. */
+@supports not (inset:0) {
+  .world,.sky,.haze,.vignette,#scene,.prize,#prize-canvas,
+  .prize-fallback i,.record-view,.record-back,#viewer,#frame-mount iframe {
+    top:0;right:0;bottom:0;left:0;
+  }
+  .prize-hit::before{top:8%;right:8%;bottom:8%;left:8%}
+  .record-front::before{top:5px;right:5px;bottom:5px;left:5px}
+  #arrival{top:54px;right:0;bottom:0;left:0}
+}
+
+/* Dynamic viewport units are much newer than the original vh and vw units. */
+@supports not (height:100dvh) {
+  #installation{height:100vh}
+  .prize-hit{width:54vh;max-width:76vw}
+  .prize-caption{top:102%;top:calc(100% + 2.2vh);grid-row-gap:10px}
+  #prize-name{font:550 5.5vh/1.04 var(--book);font-size:clamp(26px,min(6.8vw,5.5vh),58px)}
+  :lang(zh) #prize-name{font:600 4.3vh/1.2 var(--chinese);font-size:clamp(23px,min(6.6vw,4.3vh),48px)}
+  .record-front{max-height:calc(100vh - var(--record-top) - var(--record-bottom))}
+  .record-front .record-art{max-width:32vh;max-width:min(100%,32vh)}
+  #archive{max-height:88vh}
+  #works{max-height:91vh}
+  #peek,#peek .record-front{max-height:90vh}
+  .entries{--port:54px;--space:16px}
+  #works .entries{grid-row-gap:var(--space)}
+  #works .work-item{width:100%}
+  #works .work-info{min-width:0}
+  #works .jump{opacity:1}
+  #works,#archive,#peek,.record-front{-webkit-overflow-scrolling:touch}
+  @media(max-width:720px){
+    .record-front .record-art{height:23vh;min-height:100px;max-height:205px;max-width:100%}
+  }
+  @media(max-height:635px) and (min-width:650px){
+    .record-front .record-art{height:35vh;min-height:95px;max-height:195px;max-width:100%}
+  }
+  @media(max-height:495px){
+    .prize-caption{grid-row-gap:4px}
+    #prize-name{font-size:24px}
+  }
+}
+
+/* Preserve the horizontal centering throughout the caption entrance animation. */
+@supports not (translate:-50% 0) {
+  .no-webgl .prize-fallback,.no-webgl .prize-fallback::after{transform:translate(-50%,-50%)}
+  .prize-caption{transform:translateX(-50%);animation-name:older-caption-in}
+  #viewer.folded #viewer-fold svg{transform:rotate(180deg)}
+  body[data-phase=record] .action-icon::before{transform:rotate(-45deg)}
+  body[data-phase=record] .action-icon::after{transform:rotate(45deg)}
+  body[data-phase=spinning] .fallback-globe i{animation-name:older-wobble}
+  #arrival .seal{animation-name:older-turn}
+  @keyframes older-caption-in{from{opacity:0;transform:translate(-50%,10px)}}
+  @keyframes older-wobble{to{transform:translate(5px,-11px) rotate(17deg)}}
+  @keyframes older-turn{to{transform:rotate(180deg)}}
+}
+
+/* Absolutely positioned children give their parent no intrinsic height. */
+@supports not (aspect-ratio:1) {
+  .prize-hit{height:54vh;max-height:76vw}
+  .prize-aura{width:68vh;height:68vh;max-width:80vw;max-height:80vw}
+  .no-webgl .prize-fallback{width:35vh;height:35vh;max-width:66vw;max-height:66vw}
+  .no-webgl .fallback-machine{
+    --size:420px;width:var(--size);grid-template-columns:100%;
+  }
+  .fallback-sign{font-size:calc(var(--size) * .115);margin-bottom:calc(var(--size) * .05)}
+  .fallback-globe{width:58%;height:calc(var(--size) * .58)}
+  .fallback-globe i{height:27%}
+  .fallback-base{height:calc(var(--size) * .29);grid-template-rows:auto 1fr;grid-row-gap:7px}
+  .fallback-base span{height:calc(var(--size) * .055)}
+  .fallback-deck{height:calc(var(--size) * .095)}
+  .work-thumb{height:var(--port)}
+  .record-front .record-art{width:32vh;height:42.667vh;max-width:238px;max-height:317px}
+  .art-tile{width:100%;margin-left:auto;margin-right:auto}
+  .collection-slot .art-tile{width:51px}
+  .record-front .art-tile{width:100%}
+  @media(max-width:720px){
+    .record-front .record-art{width:17.25vh;height:23vh;min-width:75px;max-width:154px;max-height:205px}
+  }
+  @media(max-height:635px) and (min-width:650px){
+    .record-front .record-art{width:26.25vh;height:35vh;max-width:146px;max-height:195px}
+  }
+  @media(max-height:740px){.no-webgl .fallback-machine{--size:54vh}}
+  @media(max-height:500px){.no-webgl .fallback-machine{--size:46vh}}
+  @media(max-width:552px) and (orientation:portrait){.no-webgl .fallback-machine{--size:74vw}}
+}
+
+/* Grid gap predates flex gap. In these engines adjacent controls need margins. */
+@supports not (inset:0) {
+  .utilities>*+*,.hud-tools>*+*,.bar-tools>*+*{margin-left:10px}
+  .works-button .compass,.action-icon,.hand-control svg,#records-link>span:first-child{margin-right:8px}
+  .viewer-bar button>span+span,.viewer-bar button>svg+span,.ticket-go span+span,
+  .prize-invite>span+span{margin-left:7px}
+  .work-thumb{margin-right:17px}
+  .work-info{grid-row-gap:5px}
+  .work-item:focus .work-thumb,.work-item:hover .work-thumb,.work-item[aria-current] .work-thumb{
+    border-color:#ffe9a9;box-shadow:0 0 0 3px #fff2c827,0 1px 24px #ffcd6c54;
+  }
+  .work-item:focus strong,.work-item:hover strong,.work-item[aria-current] strong{color:#ffdc99}
+  .ticket-copy{margin:0 14px;grid-row-gap:4px}
+  .collection{grid-gap:10px}
+  .record-details{grid-row-gap:10px}
+  #peek-index{margin-right:14px}
+  #arrival{grid-row-gap:18px}
+  @media(min-width:721px){.bar-note{margin:0 17px;grid-gap:3px 10px}}
+  @media(min-width:1141px){.bar-note>*+*{margin-left:13px}}
+  @media(max-width:960px){
+    .hand-control svg{margin-right:0}
+    .bar-tools>*+*{margin-left:2px}
+  }
+  @media(max-width:720px){
+    .hud-tools>*+*{margin-left:4px}
+    .bar-tools>*+*,.viewer-bar button>svg+span{margin-left:0}
+    .viewer-bar{grid-gap:5px}
+    .ticket-copy{margin:0 9px}
+    #viewer[data-id=war] #work-title,#viewer[data-id=japan] #work-title{display:none}
+  }
+  @media(max-width:505px){
+    .controls .utilities>*+*{margin-left:0}
+    #hands{margin-bottom:7px}
+  }
+}
+
+/* min(), max(), and clamp() inside custom properties fail at computed-value time. */
+@supports not (width:clamp(1px,2vw,5px)) {
+  #installation{--edge:3.5vw}
+  .hud{top:25px}
+  .controls{left:3.2vw;right:3.2vw;bottom:21px}
+  .identity h1{font-size:30px}
+  .viewer-bar{padding:7px 2.3vw}
+  .bar-note{padding:1px 16px}
+  .showing-work #camera-notice{top:72px}
+  .prize-caption{width:92vw;max-width:650px}
+  .prize-invite{font:550 17px/1.25 var(--label)}
+  #archive{width:640px;max-width:calc(100% - 26px);padding:28px}
+  .archive-heading h2{font:500 39px/1 var(--book)}
+  #works{width:454px;max-width:calc(100% - 26px);padding:28px}
+  #works .entries{--port:58px;--space:17px}
+  .work-info strong{font:500 22px/1.1 var(--book)}
+  .work-info small{font:400 13px/1.16 var(--label)}
+  #works .work-item{min-height:48px}
+  .record-card,#peek{width:704px;max-width:100%}
+  #peek{max-width:92vw}
+  .record-front{padding:22px;grid-gap:16px 24px}
+  .record-front h2{font-size:34px}
+  .record-details{font:400 15px/1.4 var(--label)}
+  #enter-record{padding:15px 0 0}
+  @media(max-width:720px){
+    #installation{--edge:15px}
+    .hud{top:16px}
+    .controls{bottom:17px}
+    .identity h1{font-size:20px}
+    .viewer-bar{padding:5px 9px 7px}
+    #work-title{font-size:17px}
+    .record-card{width:438px}
+    .record-front{padding:17px}
+    .record-front h2{font-size:26px}
+    .record-details{font-size:14px}
+    #works,#archive{padding:20px}
+    .archive-heading h2,#works-title{font-size:28px}
+    #works .entries{--port:46px;--space:13px}
+    #works .work-info strong{font-size:18px}
+    .work-thumb{margin-right:12px}
+    #prize-name{font-size:7vw}
+    .prize-invite{font-size:14px}
+  }
+  @media(max-height:650px){
+    .hud{top:10px}
+    .controls{bottom:10px}
+    #works .entries{--port:43px;--space:12px}
+    #works .archive-heading{margin-bottom:17px}
+    .record-front{padding:14px 18px;grid-gap:9px 17px}
+    .record-front h2{font-size:25px}
+    #enter-record{padding-top:8px}
+  }
+}
+
+#machine #tune-home,#viewer #tune-work{
+ display:flex;align-items:center;justify-content:center;flex:none;color:#f2daac;min-width:38px;width:38px;height:38px;padding:0;pointer-events:auto;
+ border:1px solid #cca86e6b;border-radius:50%;background:#0e1834b3;cursor:pointer;touch-action:manipulation}
+#machine #tune-home:hover,#viewer #tune-work:hover{background:#2e4167;border-color:#d8b171}
+#tune-panel{position:fixed;left:0;top:0;right:0;bottom:0;z-index:125;background:rgba(2,6,18,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+#tune-panel[hidden],#tune-home[hidden],#tune-work[hidden]{display:none!important}
+#tune-panel .panel-card{width:456px;max-width:100%;margin:auto;padding:22px 24px 23px;border-radius:13px;border:1px solid #b59a63;background:linear-gradient(140deg,#182949,#0a132c);box-shadow:0 14px 74px #0008;color:#f6e8c8;font:15px/1.5 var(--label)}
+#tune-panel header,.tune-line,#sensitivity,#hand-modes{display:flex;align-items:center;justify-content:space-between}
+#tune-panel h2{font:normal 25px/1.2 var(--book);margin:0;color:#fae5b4}
+#tune-panel button{touch-action:manipulation;min-height:42px;background:transparent;border:1px solid #d7c39870;border-radius:8px;color:inherit}
+#tune-close{width:42px;font-size:23px}
+#tune-panel button[aria-pressed=true]{background:#e6c88e;color:#13213a}
+#sensitivity button,#hand-modes button{flex:1;font-size:15px}
+#tune-panel button+button{margin-left:7px}
+#feedback{position:relative;margin:16px auto 10px;overflow:hidden;background:#050a18;border-radius:8px}
+#gesture-preview{display:block;object-fit:contain;width:100%;height:29vh;max-height:275px;min-height:110px}
+#tune-signal{position:absolute;bottom:7px;left:8px;right:8px;text-align:center;z-index:2}
+#tune-signal span{display:inline-block;font:14px/1.25 var(--label);border-radius:18px;background:rgba(4,12,30,.88);color:#ffe1ac;padding:5px 12px}
+.tune-line{margin:13px 0 8px;font-weight:600}
+.tune-line output{color:#e7c891;font:14px var(--mono)}
+#zone-zoom{width:100%;margin:4px 0 0;accent-color:#efc570;cursor:pointer;height:25px}
+#tune-note{line-height:1.55;color:#c7d1e4;margin:11px 0 0;font-size:14px}
+#hand-modes{margin-top:14px}
+#tune-device{max-width:100%;color:inherit;border:1px solid #b59a63;background:#101f3b;padding:8px;border-radius:7px}
+#reload-work,#direct-work{background:#0c1830;border:1px solid #d2a96e;border-radius:22px;color:#f3d189;display:inline-block;font:15px var(--label);padding:12px 18px;text-decoration:none}
+#arrival #reload-work[hidden],#arrival #direct-work[hidden]{display:none}
+#hand-dot{position:absolute;z-index:1;pointer-events:none;width:16px;height:16px;border:2px solid #fff;box-shadow:0 0 0 2px #2c6d56,0 0 12px #94ffe4;border-radius:50%;background:#57ffc2;transform:translate(-50%,-50%)}
+#tune-panel .monitor{position:relative;overflow:hidden;margin:auto}
+#tune-panel #gesture-preview{height:auto;max-height:none;min-height:0;transform:scaleX(-1)}
+#hands.hand-seen i,#viewer-hands.hand-seen i{background:#8df1c4;box-shadow:0 0 8px #8df1c4}
+body[data-gestures=ready] .hand-control:not(.hand-seen) i{background:#d3af6a;box-shadow:none}
+.no-webgl .fallback-machine{cursor:pointer;touch-action:manipulation}
+@media(max-width:600px){#tune-panel .panel-card{padding:15px}#viewer #tune-work{min-width:30px;width:30px;border:none}#machine #tune-home{height:36px;width:36px;min-width:36px}#tune-panel button{min-height:39px}#tune-panel h2{font-size:23px}}
+@media(max-width:500px){#viewer:has(#tune-work:not([hidden])) .bar-note{visibility:hidden}#viewer:has(#tune-work:not([hidden])) #work-record{display:none}#tune-home{order:-1}}
+.no-webgl .fallback-machine.painted{
+ position:absolute;width:100%;height:100%;max-height:none;max-width:none;left:0;top:0;transform:none;
+ background:transparent url(machine.webp) center center/auto 100% no-repeat;
+}
+.no-webgl .fallback-machine.painted>*{display:none}
+@media(max-aspect-ratio:3/5){.no-webgl .fallback-machine.painted{background-size:190vw auto}}
+body[data-phase="spinning"].no-webgl .fallback-machine.painted{animation:turn-brass .42s ease-in-out alternate 4}
+@keyframes turn-brass{to{filter:brightness(1.19);transform:translateY(-.6vh) scale(1.018)}}
+@media(prefers-reduced-motion:reduce){.no-webgl .fallback-machine.painted{animation:none!important}}
+</style></head>
 <body data-phase="idle">
   <main id="installation" aria-label="History Capsules interactive installation">
     <div id="machine">
@@ -493,7 +695,7 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
       <div class="identity">
         <div><h1>History Capsules</h1><p>THE TIME ARCHIVE</p></div>
       </div>
-      <nav class="hud-tools"><a class="board-link" href="screen.html">大屏版</a>
+      <nav class="hud-tools">
         <button id="skip" type="button" hidden>← Machine</button>
         <button type="button" class="works-button" id="browse" aria-haspopup="dialog"><span class="compass" aria-hidden="true">✧</span><span>Works</span></button>
       </nav>
@@ -569,7 +771,7 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
         </div>
       </nav>
       <div id="frame-mount"></div>
-      <div id="arrival" hidden role="status"><span class="seal"><i></i></span><div id="arrival-copy"></div><div><button id="reload-work" hidden>Retry</button> <a id="board-work" href="screen.html">大屏版 ↗</a></div></div>
+      <div id="arrival" hidden role="status"><span class="seal"><i></i></span><div id="arrival-copy"></div><div><button id="reload-work" hidden>Retry</button> <a id="direct-work" hidden>Open directly ↗</a></div></div>
     </section>
     <dialog id="peek" aria-labelledby="peek-title">
       <article class="record-front">
@@ -623,7 +825,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 </script>
-<script>/* A user-initiated, on-device motion fallback for browsers without the hand tracker.
+<script>(function(w){
+ var agent=navigator.userAgent;
+ w.capsuleDisplay=/seewo|希沃|BG86ED/i.test(agent)||(/Android/i.test(agent)&&(Math.max(screen.width,screen.height)>1100||/; wv\)/i.test(agent)))||!w.CSS||!CSS.supports||!CSS.supports('aspect-ratio','1');
+ var md=navigator.mediaDevices;
+ w.preciseAvailable=!!(md&&md.getUserMedia&&w.Worker&&w.OffscreenCanvas&&w.WebAssembly&&w.createImageBitmap&&w.DecompressionStream&&w.WebGL2RenderingContext);
+ if(!w.preciseAvailable)w.CAPSULE_MOTION=true;
+})(window);
+/* A user-initiated, on-device motion fallback for browsers without the hand tracker.
    Only frame-to-frame brightness changes are used. No upload or recording. */
 (function (w, d, nav) {
   'use strict';
@@ -631,7 +840,9 @@ THE SOFTWARE.
   var motion = !!(w.CAPSULE_MOTION || /(?:^|[?&])motion=1(?:&|$)/.test(w.location.search) ||
     !(md && md.getUserMedia && w.Worker && w.createImageBitmap && w.OffscreenCanvas && w.DecompressionStream && w.WebAssembly));
   var mode = 'off', session = 0, stream, vid, blob, poll, deadline, messageTimer;
-  var W = 80, H = 60, N = W * H, last = new Uint8Array(N), delta = new Int16Array(N);
+  var W = 96, H = 72, N = W * H, last = new Uint8Array(N), delta = new Int16Array(N);
+  var bins = new Uint16Array(511), cells = new Uint32Array(16 * 12), intensity = new Uint8Array(N);
+  var lastTuning, trackedPhase, lastInput = 0;
   var first = true, samples = [], point = null, pause = 0, owner, seen = false;
   function tr(en, zh) { return /^zh/i.test(d.documentElement.lang || '') ? zh : en; }
   function id(key, doc) { return (doc || d).getElementById(key); }
@@ -711,7 +922,11 @@ THE SOFTWARE.
     var f = frame(), doc = child(f), next = dir > 0;
     if (!room()) {
       var phase = d.body.getAttribute('data-phase');
-      if (!phase || /^(idle|sealed|record)$/.test(phase)) click(id('action'));
+      if (!phase || /^(idle|sealed|record)$/.test(phase)) {
+        if (w.HistoryCapsules && typeof w.HistoryCapsules.command === 'function') {
+          w.HistoryCapsules.command('next', 'motion');
+        } else click(id('action'));
+      }
     } else if (doc) {
       switch (room()) {
         case 'map':
@@ -730,46 +945,135 @@ THE SOFTWARE.
     var draw = f.contentWindow.capsuleMotionPoint;
     if (typeof draw === 'function') draw(p ? p.x : 0, p ? p.y : 0, !!p);
   }
+  function feedback(p, signal) {
+    if (typeof w.motionFeedback === 'function') {
+      if (p) w.motionFeedback(p.x, p.y, signal);
+      else w.motionFeedback(null, null);
+    }
+  }
   function clearPoint() {
-    if (point) aim(null);
+    if (point) { aim(null); feedback(null); }
     point = null; samples = []; mark(false);
   }
-  // Compensate for auto-exposure before weighting the moving pixels.
-  function detect(rgba) {
-    var i, j, l, sum = 0, x = 0, y = 0, n = 0, weight = 0, diff;
+  function sensitivity() {
+    var level = typeof w.gestureLevel === 'function' ? Number(w.gestureLevel()) : 1;
+    return level === 0 || level === 2 ? level : 1;
+  }
+  // The median brightness shift removes exposure changes. Estimate noise from
+  // the middle half of the frame, so a moving hand can't raise its own cutoff.
+  function detect(rgba, level) {
+    var i, j, l, x, y, n = 0, weight = 0, diff, median, noise, threshold;
+    for (i = 0; i < bins.length; ++i) bins[i] = 0;
     for (i = 0, j = 0; i < N; ++i, j += 4) {
       l = (rgba[j] + 2 * rgba[j + 1] + rgba[j + 2]) >> 2;
-      sum += delta[i] = l - last[i]; last[i] = l;
+      delta[i] = l - last[i]; ++bins[255 + delta[i]]; last[i] = l;
     }
     if (first) { first = false; return null; }
-    sum /= N;
-    for (i = 0; i < N; ++i) {
-      diff = Math.abs(delta[i] - sum) - 21;
-      if (diff <= 0) continue;
-      ++n; diff = Math.min(80, diff);
-      x += (i % W) * diff; y += Math.floor(i / W) * diff; weight += diff;
+    for (median = 0; median < 510; ++median) {
+      n += bins[median]; if (n >= N / 2) break;
     }
-    if (n < 17 || n > N * 0.34 || weight < 410) return null;
-    return {x: 1 - x / (weight * (W - 1)), y: y / (weight * (H - 1))};
+    n = bins[median];
+    for (noise = 0; n < N / 2 && noise < 22;) {
+      ++noise;
+      n += (bins[median - noise] || 0) + (bins[median + noise] || 0);
+    }
+    threshold = Math.max([14, 9, 6][level], noise * 4 + 2);
+    median -= 255; n = 0;
+    for (i = 0; i < N; ++i) {
+      diff = Math.abs(delta[i] - median) - threshold;
+      intensity[i] = diff > 0 ? Math.min(58, diff + 4) : 0;
+      if (diff > 0) ++n;
+    }
+    // Ignore sudden whole-scene changes and isolated sensor noise.
+    if (n < 4 || n > N * 0.29) return null;
+    for (i = 0; i < cells.length; ++i) cells[i] = 0;
+    for (y = 1; y < H - 1; ++y) {
+      for (x = 1, i = y * W + 1; x < W - 1; ++x, ++i) {
+        if (!intensity[i]) continue;
+        if (!intensity[i-1] && !intensity[i+1] && !intensity[i-W] && !intensity[i+W]) continue;
+        cells[Math.floor(y / 6) * 16 + Math.floor(x / 6)] += intensity[i];
+      }
+    }
+    // Prefer a coherent moving region close to the preceding estimate instead
+    // of averaging every moving person in the room into one wandering point.
+    var peak = 0, cx = 0, cy = 0, score, dx, dy;
+    for (j = 0; j < cells.length; ++j) {
+      if (!cells[j]) continue;
+      x = (j % 16) * 6 + 3; y = Math.floor(j / 16) * 6 + 3;
+      score = cells[j];
+      if (point) {
+        dx = x / W - (1 - point.x); dy = y / H - point.y;
+        score /= 1 + 12 * (dx * dx + dy * dy);
+      }
+      if (score > peak) { peak = score; cx = x; cy = y; }
+    }
+    if (!peak) return null;
+    var sx = 0, sy = 0;
+    n = 0;
+    for (y = Math.max(1, cy - 12); y < Math.min(H - 1, cy + 12); ++y) {
+      for (x = Math.max(1, cx - 15); x < Math.min(W - 1, cx + 15); ++x) {
+        i = y * W + x; diff = intensity[i];
+        if (!diff || (!intensity[i-1] && !intensity[i+1] && !intensity[i-W] && !intensity[i+W])) continue;
+        sx += x * diff; sy += y * diff; weight += diff; ++n;
+      }
+    }
+    if (n < [12, 7, 4][level] || weight < [180, 76, 36][level]) return null;
+    return {x:1 - sx / (weight * (W - 1)), y:sy / (weight * (H - 1))};
+  }
+  // Require several consistent horizontal steps. A single jump between two
+  // people, a trembling hand and an up/down motion should never turn a page.
+  function direction(level) {
+    if (samples.length < 3) return 0;
+    var end = samples.length - 1, p = samples[end], i, q, dx, dy, step;
+    var travel = 0, biggest = 0, low = p.y, high = p.y;
+    var painting = /^(japan|war)$/.test(room());
+    var reach = (painting ? [0.21,0.155,0.125] : [0.18,0.123,0.085])[level];
+    for (i = end - 1; i >= 0; --i) {
+      q = samples[i]; step = Math.abs(samples[i+1].x - q.x);
+      travel += step; biggest = Math.max(biggest, step);
+      low = Math.min(low, q.y); high = Math.max(high, q.y);
+      if (end - i < 2 || p.t - q.t < 82) continue;
+      dx = p.x - q.x; dy = high - low;
+      if (painting && Math.abs(dx) < (p.t-q.t)*[.00061,.00052,.00047][level]) continue;
+      if (Math.abs(dx) >= reach && Math.abs(dx) > dy * 1.35 &&
+          Math.abs(dx) >= travel * 0.78 && biggest < 0.84 * Math.abs(dx)) return dx;
+    }
+    return 0;
   }
   function sample(rgba, now) {
-    var f = frame(), doc = child(f);
-    if (owner !== doc) { clearPoint(); owner = doc; first = true; pause = now + 350; }
-    var p = detect(rgba);
-    if ((id('diagnosis')&&!id('diagnosis').hidden)||d.querySelector('dialog[open]') || (doc && doc.querySelector('dialog[open]'))) { clearPoint(); return; }
-    if (point && now - point.t > 300) clearPoint();
+    var f = frame(), doc = child(f), phase = d.body.getAttribute('data-phase');
+    var adjusting=!!(w.tuning&&w.tuning());
+    if (owner !== doc || now - lastInput > 450 || lastTuning!==adjusting) {
+      lastTuning=adjusting;
+      clearPoint(); owner = doc; first = true; pause = now + (adjusting ? 100 : 650);
+    }
+    lastInput = now;
+    if (trackedPhase !== phase) {
+      clearPoint(); trackedPhase = phase;
+      if (phase === 'sealed') pause = now;
+    }
+    var level = sensitivity();
+    if (point && now - point.t > 240) clearPoint();
+    var p = detect(rgba, level);
+    if (d.querySelector('dialog[open]') || (doc && doc.querySelector('dialog[open]')) ||
+        phase === 'spinning') { clearPoint(); return; }
     if (!p) return;
+    if (point && (Math.abs(p.x - point.x) > 0.27 || Math.abs(p.y - point.y) > 0.30)) clearPoint();
     p.t = now; mark(true);
-    if (point) { p.x = p.x * 0.72 + point.x * 0.28; p.y = p.y * 0.72 + point.y * 0.28; }
-    point = p;
-    if (now < pause) return;
-    aim(p);
-    while (samples.length && now - samples[0].t > 800) samples.shift();
-    samples.push(p);
-    if (samples.length < 3) return;
-    var a = samples[0], dx = p.x - a.x, dy = p.y - a.y;
-    if (Math.abs(dx) > 0.23 && Math.abs(dx) > 1.45 * Math.abs(dy) && now - a.t >= 125) {
-      clearPoint(); pause = now + 1250; swipe(dx);
+    // Test raw positions before smoothing: a jump smoothed over three frames
+    // could otherwise look like a valid directional swipe.
+    if (now >= pause) {
+      while (samples.length && now - samples[0].t > 680) samples.shift();
+      samples.push(p);
+    }
+    var dx = direction(level);
+    point = point ? {x:p.x * 0.65 + point.x * 0.35, y:p.y * 0.65 + point.y * 0.35, t:now} : p;
+    if (dx) {
+      feedback(point, dx > 0 ? 'next' : 'prev');
+      aim(null); samples = []; pause = now + [820, 625, 490][level]; if((!w.tuning||!w.tuning())&&(!id('diagnosis')||id('diagnosis').hidden))swipe(dx);
+    } else {
+      feedback(point);
+      if (now >= pause&&(!w.tuning||!w.tuning())&&(!id('diagnosis')||id('diagnosis').hidden)) aim(point);
     }
   }
   function release(s) {
@@ -791,7 +1095,10 @@ THE SOFTWARE.
     }
     if (blob) { (w.URL || w.webkitURL).revokeObjectURL(blob); blob = null; }
     mode = 'off'; first = true; owner = null; clearPoint();
-    for (var i = 0; i < N; ++i) last[i] = delta[i] = 0;
+    var i;
+    for (i = 0; i < N; ++i) last[i] = delta[i] = intensity[i] = 0;
+    for (i = 0; i < cells.length; ++i) cells[i] = 0;
+    for (i = 0; i < bins.length; ++i) bins[i] = 0;
     refresh(); notice('');
   }
   function reason(name) {
@@ -830,7 +1137,7 @@ THE SOFTWARE.
       try {
         var track = s.getVideoTracks && s.getVideoTracks()[0];
         if (track) track.onended = function () { fail({name:'NotReadableError'}); };
-        var cv = d.createElement('canvas'), ctx, lastTime = -1, lastFrame = Date.now();
+        var cv = d.createElement('canvas'), ctx, lastZoom, lastTime = -1, lastFrame = Date.now();
         cv.width = W; cv.height = H; ctx = cv.getContext('2d');
         vid = d.createElement('video'); vid.muted = true; vid.playsInline = true;
         vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
@@ -849,7 +1156,10 @@ THE SOFTWARE.
           if (vid.readyState < 2 || !vid.videoWidth || vid.currentTime === lastTime) return;
           lastTime = vid.currentTime; lastFrame = now;
           try {
-            ctx.drawImage(vid, 0, 0, W, H);
+            var zoom=w.gestureZoom?w.gestureZoom():1;
+            if(lastZoom!==zoom){clearPoint();first=true;lastZoom=zoom}
+            var cw=vid.videoWidth/zoom,ch=vid.videoHeight/zoom;
+            ctx.drawImage(vid,(vid.videoWidth-cw)/2,(vid.videoHeight-ch)/2,cw,ch,0,0,W,H);
             var data = ctx.getImageData(0, 0, W, H).data;
             if (mode !== 'ready') {
               w.clearTimeout(deadline); mode = 'ready'; pause = now + 350; refresh();
@@ -857,7 +1167,7 @@ THE SOFTWARE.
             }
             sample(data, now);
           } catch (err) { fail(err); }
-        }, 83);
+        }, 64);
       } catch (err) { fail(err); }
     }
     mode = 'permission'; refresh(); notice(tr('Allow camera access. Tap again to cancel.', '请允许相机权限。再次点击可取消。'));
@@ -894,11 +1204,12 @@ THE SOFTWARE.
     // Let the original tracker release its camera before taking over any controls.
     w.setTimeout(function () {
       motion = true; attach(frame()); refresh();
+      if(hadStream&&!d.hidden){start();return}
       notice(tr('Hand tracking unavailable. Tap Motion to try simple waves instead.', '完整手势识别不可用。点“挥手”可尝试简易模式。'));
     }, 0);
     return true;
   }
-  w.CapsuleCamera = {active:function () { return motion; }, toggle:toggle, stop:stop,
+  w.CapsuleCamera = {select:function(value){motion=value;if(motion)attach(frame())},active:function () { return motion; }, toggle:toggle, stop:stop,
     attach:attach, refresh:refresh, nativeError:nativeError};
   d.addEventListener('click', intercept, true);
   d.addEventListener('load', function (event) {
@@ -924,12 +1235,141 @@ THE SOFTWARE.
     if(start<0||end<0)throw Error("Missing hand data");
     return data.slice(data.indexOf('>',start)+1,end);
    }
-   return {worker:get('worker'),wasm:get('wasm'),model:get('model')};
+   var worker=get('worker').replace('minHandDetectionConfidence:.52,minHandPresenceConfidence:.52,minTrackingConfidence:.52',
+     'minHandDetectionConfidence:.36,minHandPresenceConfidence:.4,minTrackingConfidence:.4');
+   return {worker:worker,wasm:get('wasm'),model:get('model')};
   }).catch(function(error){loading=null;throw error});
   return loading;
  }
 })();
-</script><script>window.capsuleAssets={"assets/collage.jpg":"assets-collage.jpg","assets/design-history.jpg":"assets-design-history.jpg","assets/sky.jpg":"assets-sky.jpg","assets/sleeve.webp":"assets-sleeve.webp","covers/garden.jpg":"covers-garden.jpg","covers/map.jpg":"covers-map.jpg","covers/music.jpg":"covers-music.jpg","rooms/japan/after/01.jpg":"rooms-japan-after-01.jpg","rooms/japan/after/02.jpg":"rooms-japan-after-02.jpg","rooms/japan/after/03.jpg":"rooms-japan-after-03.jpg","rooms/japan/after/04.jpg":"rooms-japan-after-04.jpg","rooms/japan/after/05.jpg":"rooms-japan-after-05.jpg","rooms/japan/after/06.jpg":"rooms-japan-after-06.jpg","rooms/japan/after/07.jpg":"rooms-japan-after-07.jpg","rooms/japan/after/08.jpg":"rooms-japan-after-08.jpg","rooms/japan/after/09.jpg":"rooms-japan-after-09.jpg","rooms/japan/before/01.jpg":"rooms-japan-before-01.jpg","rooms/japan/before/02.jpg":"rooms-japan-before-02.jpg","rooms/japan/before/03.jpg":"rooms-japan-before-03.jpg","rooms/japan/before/04.jpg":"rooms-japan-before-04.jpg","rooms/japan/before/05.jpg":"rooms-japan-before-05.jpg","rooms/japan/before/06.png":"rooms-japan-before-06.png","rooms/japan/before/07.jpg":"rooms-japan-before-07.jpg","rooms/japan/before/08.jpg":"rooms-japan-before-08.jpg","rooms/japan/before/09.png":"rooms-japan-before-09.png","rooms/war/poster01.jpg":"rooms-war-poster01.jpg","rooms/war/poster02.jpg":"rooms-war-poster02.jpg","rooms/war/poster03.jpg":"rooms-war-poster03.jpg","rooms/war/poster04.jpg":"rooms-war-poster04.jpg","rooms/war/poster05.jpg":"rooms-war-poster05.jpg","rooms/war/poster06.jpg":"rooms-war-poster06.jpg"};(()=>{var Ot=[["music","RIOT FM","Music visualizer","Press Play to see the beat. Use 1 and 2 to change scenes.","RIOT FM","音乐可视化","点播放体验节奏，按 1、2 切换场景。"],["garden","Bloom Atlas","Glow Garden & Windy Pasture","Tap to plant · H for tools · T to switch themes","几何电子花园","花园与牧场","点击播种，按 H 显示工具，按 T 切换主题。"],["map","Creative Journey Map","Pop-up paper world","Click the ribbon to walk. Open the book to visit a scene.","创作启蒙地图","纸雕世界","点击彩带行走，翻开立体册可以进入纸景。"],["war","War Posters","Gesture & texture","Drag to brush. Use the arrows to change posters.","战争海报","手势与肌理","拖动擦显，按左右方向键换图。"],["japan","Japan in Focus","Flashlight archive","Move the light to reveal a photograph. Use the arrows to change prints.","光影日本","手电筒显影","移动光斑显露街景，点箭头换图。"]].map(([i,e,t,n,r,s,a],o)=>({id:i,name:e,medium:t,hint:n,zhName:r,zhMedium:s,zhHint:a,index:o,number:String(o+1).padStart(2,"0"),cover:{japan:"rooms/japan/before/07.jpg",war:"rooms/war/poster01.jpg"}[i]||"covers/"+i+".jpg"})),ii=[["map",1,"Follow a line that turns a map into a personal story.","跟随一条彩带，看看地图怎样讲述个人经历。"],["war",1,"Brush across the 1914–1918 poster to isolate its bold shapes.","擦过战争海报，观察强烈的形状和斜线。"],["japan",1,"Shine a light through an illustrated department store poster.","用光束穿过百货商店的广告画。"],["war",2,"Trace the clock face and lettering in Around the Clock.","沿着《Around the Clock》的钟面和环形文字擦显。"],["music",1,"Play a track and watch the dots pulse over a punk collage.","播放一首歌，让节拍打破点阵。"],["music",2,"Watch the rhythm redraw a city in pixels.","让音乐节奏重新绘制像素城市。"],["japan",6,"Shine a light through Window Shopping to see a Tokyo street.","让百货商店插画与东京街头照片重叠。"],["garden",1,"Plant a geometric flower and watch a pattern grow.","种下一朵几何花，观察图案生长。"]].map(([i,e,t,n])=>({id:i,start:e,caption:t,zhCaption:n}));var Rr=i=>Math.max(0,Math.min(1,i)),Uc=[8,12,16,20];function vd(i,e){if(!i||i.length!==21||!i.every(c=>Number.isFinite(c.x+c.y)))return null;let t=(c,h)=>Math.hypot((i[c].x-i[h].x)*e,i[c].y-i[h].y),n=Math.max(t(0,9),t(5,17)*1.07);if(n<.057)return null;let r=Uc.map(c=>t(0,c)>t(0,c-2)+n*.13&&t(c,c-3)>.44*n),s=Uc.map(c=>t(0,c)<t(0,c-2)+n*.015||t(c,c-3)<n*.32),a=t(4,8)/n,o=1-(i[5].x+i[9].x+i[17].x)/3,l=(i[5].y+i[9].y+i[17].y)/3;return{x:Rr((.84-i[8].x)/.68),y:Rr((i[8].y-.075)/.615),palmX:o,palmY:l,gap:a,fist:s.every(Boolean)&&t(8,5)<n*.67,open:r.every(Boolean)&&a>.83}}function Qa(){let i,e,t,n,r,s,a,o,l,c,h,d,u=-1/0;function p(){i=e=d=null,t=n=a=h=false,s=r=null,c=-1/0,l=0,o=[]}return p(),function(_,m,y=1){let g=vd(_,y);if(m-c>235&&h){let k=n;if(p(),k)return{signal:"cancel",mode:"away"}}if(!g){if(m-c<115)return null;let k=n;return p(),{signal:k?"cancel":null,mode:"away"}}let M=Math.min(m-c,95);c=m,h=true,i||(i={x:g.x,y:g.y});let b=Math.hypot(g.x-i.x,g.y-i.y),T=1-Math.exp(-M/(b>.057?27:70)),R={...i};if(b>.0025&&(i.x+=(g.x-i.x)*T,i.y+=(g.y-i.y)*T),g.fist){s!=null?s:s=m,o=[],t=false,r=d=null;let k=n?"cancel":!a&&m-s>=165?"stop":null;return n=false,e=null,k==="stop"&&(a=true),l=m+200,{mode:"fist",signal:k,...i}}if(a=false,s=null,!n&&g.gap>.56&&(t=true,g.gap>.66&&(d={...i,time:m,px:g.palmX,py:g.palmY})),t&&!n&&g.gap<.4){let k=d&&m-d.time<230&&Math.hypot(g.palmX-d.px,g.palmY-d.py)<.045;if(r!=null?r:r={time:m,aim:k?{x:d.x,y:d.y}:R},o=[],m-r.time>=34)return n=true,t=false,e={x:i.x,y:i.y,aim:r.aim},r=null,{mode:"pinch",signal:"press",...e.aim}}else r=null;if(n){if(g.gap>.57)return n=false,e=null,t=true,l=m+270,{mode:"point",signal:"release",...i};let k=i.x-e.x,B=i.y-e.y,L=Rr(1-Math.hypot(k,B)*4);return{mode:"pinch",signal:"drag",x:Rr(i.x+L*(e.aim.x-e.x)),y:Rr(i.y+L*(e.aim.y-e.y))}}let P=null;if(g.open&&m>=l&&m-u>760){let{palmX:k,palmY:B}=g;o=o.filter(N=>m-N.time<=560);let L=o.find(N=>m-N.time>=105&&Math.abs(k-N.x)>.19&&Math.abs(k-N.x)>Math.abs(B-N.y)*2);L?(P=k>L.x?"next":"prev",u=m,o=[],t=false):o.push({time:m,x:k,y:B})}else o=[];return{mode:g.open?"palm":"point",signal:P,...i}}}function Dc(i,e,t,n,r=()=>false){let s=document.createElement("video");s.muted=true,s.playsInline=true,s.srcObject=i;let a,o,l,c,h,d=false,u=false,p=-1,f=-1/0,_,m=new Promise(b=>{_=b});function y(){d=true,_(),clearTimeout(c),clearTimeout(h),cancelAnimationFrame(l),s.pause(),s.srcObject=null,a==null?void 0:a.terminate(),o&&URL.revokeObjectURL(o)}function g(){d||n()}async function v(b){if(!d&&(l=requestAnimationFrame(v),!(r()||u||b-f<43||s.readyState<2||s.currentTime===p))){u=true,f=b,p=s.currentTime;try{let T=await createImageBitmap(s);if(d)return T.close();a.postMessage({frame:T,time:b},[T])}catch(e2){g()}}}async function M(){c=setTimeout(g,6e4);try{let[b]=await Promise.all([window.printHandData(),s.play()]);if(d)return;o=URL.createObjectURL(new Blob([b.worker],{type:"text/javascript"})),a=new Worker(o,{name:"capsule-hands"}),a.onerror=g,a.onmessage=({data:T})=>{if(!d){if(T.error)return g();if(clearTimeout(c),c=setTimeout(g,r()?6e4:1e4),T.ready){_(),e(),l=requestAnimationFrame(v);return}u=false,clearTimeout(h),h=setTimeout(()=>t(null,performance.now(),1),380),t(T.landmarks,performance.now(),T.aspect)}},a.postMessage({wasm:b.wasm,model:b.model})}catch(e2){g()}}return M(),{close:y,initialized:m}}var vn=i=>document.getElementById(i),_d={music:["Swipe to switch scenes. Pinch to play or pause.","张掌左右挥动切换场景，捏合播放或暂停。"],garden:["Pinch to plant · V to bloom · Blink for rain · H for tools","捏合播种，比 V 开花，眨眼降雨，按 H 显示工具。"],map:["Swipe to walk. Point and pinch to select. Make a fist to stop.","左右挥手行走，食指瞄准后捏合选择，握拳停步。"],war:["V swipe for posters · Open palm swipe for textures · Pinch to brush","比 V 换图，张掌挥动换肌理，捏合擦显，翻掌切换擦除与显影。"],japan:["Move your palm to aim the light. Pinch to change prints.","张掌移动光束，捏合切换画面。"]},eo=i=>i==null?void 0:i.getTracks().forEach(e=>e.stop());function Nc(i,e){let t=[vn("hands"),vn("viewer-hands")],n=vn("camera-notice"),r="capsules.gestures",s=false;try{s=sessionStorage.getItem(r)==="on"}catch(e2){}let a=new URLSearchParams(location.search).get("gestures");(a==="0"||a==="1")&&(s=a==="1");if(window.CapsuleCamera.active())s=false;let o=null,l,c,h,d,u,p=Qa(),f,_,m,y=false,g="off",v,M=()=>s&&!document.hidden,b=()=>(o==null?void 0:o.id)==="garden",T=()=>o&&!["garden","music"].includes(o.id)&&!(o.id==="map"&&(l==null?void 0:l.mapMove)),R=S=>c==null?void 0:c.getElementById(S);function P(){if(window.CapsuleCamera.active())return window.CapsuleCamera.refresh();let S=g==="ready",O=i("Gestures","手势"),j={off:i("Enable gestures for all works","为全部作品开启手势"),permission:i("Waiting for camera permission. Click to cancel.","等待摄像头授权，点击取消。"),loading:i("Starting hand tracking. Click to stop.","正在启动手势识别，点击关闭。"),ready:i("Gestures on. Click to stop the camera.","手势已开启，点击关闭摄像头。"),error:i("Camera unavailable. Click to retry.","摄像头未开启，点击重试。")}[g];for(let U of t)U.dataset.state=g,U.setAttribute("aria-pressed",String(s&&g!=="error")),U.title=j,U.setAttribute("aria-label",j),U.querySelector(".hand-label").textContent=O;document.body.dataset.phase==="idle"&&(vn("hint").textContent=S?i("Click or pinch to draw a capsule","点击或捏合抽取扭蛋"):i("Draw a capsule, then click it to enter","抽出扭蛋后，点击球体进入作品")),vn("invite-text").textContent=S?i("Click or pinch to enter","点击或捏合进入"):i("Click the capsule to enter","点击扭蛋进入"),o&&(vn("work-hint").textContent=S?i(..._d[o.id]):i(o.hint,o.zhHint))}function k(S){g=S,document.body.dataset.gestures=S,P()}function B(S){clearTimeout(v),n.textContent=S,n.hidden=!S,S&&(v=setTimeout(()=>{n.hidden=true},7600))}function L(){m==null?void 0:m.close(),m=null,y=false}function N(){var _a2,_b;u&&(u=null,(_a2=R(o.id==="map"?"hand-end":"gesture"))==null?void 0:_a2.click());let S=d;d=null,b()&&((_b=l==null?void 0:l.gardenVision)==null?void 0:_b.enabled)&&l.gardenVision.end(),eo(S),p=Qa(),t.forEach(O=>O.classList.remove("hand-seen"))}function W(){N(),L(),eo(f),f=null,k("off")}function I(S){if(window.CapsuleCamera.nativeError(S,!!f)){s=false;W();return}let O=S==null?void 0:S.name;s=false,W(),k("error"),B(i(...{NotAllowedError:["Allow camera access, then tap the hand to retry.","请允许浏览器使用摄像头，再点手掌重试。"],NotFoundError:["No camera found. Connect one and tap the hand to retry.","未找到摄像头，连接后点击手掌重试。"],NotReadableError:["Camera busy. Close other camera apps and tap the hand to retry.","摄像头被占用，请关闭其他使用镜头的应用后点击手掌重试。"],SecurityError:["Camera access is unavailable here. Open this page in Chrome.","当前窗口无法使用摄像头，请用 Chrome 打开。"]}[O]||["Tracking stopped. Tap the hand to retry, or use the mouse.","识别已停止，点击手掌重试或使用鼠标。"]))}function z(S){s=S;try{sessionStorage.setItem(r,S?"on":"off")}catch(e2){}B("")}function G(){z(!s),s?q():W()}function Q(S,O,j){var _a2,_b;if(!M()||g!=="ready"||vn("works").open||vn("archive").open||vn("peek").open)return;for(let C of t)C.classList.toggle("hand-seen",!!S);if(u)return u.sample(S,O,j);if(o&&!(l==null?void 0:l.mapMove)&&(o.id!=="music"||!c))return;let U=p(S,O,j);if((l==null?void 0:l.mapMove)&&(U==null?void 0:U.signal)){l.mapMove(U.signal==="press"?"open":U.signal);return}if(U==null?void 0:U.signal){if(!o){U.signal==="press"&&e();return}if(!c.querySelector("dialog[open],#settings:not([hidden]),#playlist:not([hidden])")&&(U.signal==="press"&&((_a2=R("play"))==null?void 0:_a2.click()),U.signal==="prev"||U.signal==="next")){let C=R("app").dataset.mode,F=C==="city"?"sphere":C==="sphere"||U.signal==="next"?"city":"sphere";(_b=c.querySelector('[data-scene="'+F+'"]'))==null?void 0:_b.click()}}}function K(){if(!(!f||!y||o&&!c||b())){if(T()){if(!u)return;u.active||(u.active=true,u.status("ready"))}k("ready")}}function re(S){let O=u={...S,active:false};return s||z(true),queueMicrotask(()=>{u===O&&(O.status(f?"model":"permission"),q())}),{close(){u===O&&(u=null,!document.hidden&&s&&G())}}}function oe(){var _a2,_b;if(!(!M()||!f)){if(b()){if(!c)return;if(!l.gardenVision)return I();l.gardenVision.enabled||l.gardenVision.start();return}if(m||(m=Dc(f,()=>{y=true,K()},Q,I,()=>(o==null?void 0:o.id)==="map"&&!u&&!(l==null?void 0:l.mapMove))),!(o&&!c)){if(T()&&!u){let S=o.id==="map";if(S&&((_a2=R("hand-toggle"))==null?void 0:_a2.disabled))return;(_b=R(S?"hand-start":"gesture"))==null?void 0:_b.click();return}K()}}}async function q(){var _a2;if(M()){if(f)return oe();if(!_){if(!((_a2=navigator.mediaDevices)==null?void 0:_a2.getUserMedia)||!window.Worker||!window.createImageBitmap||!window.DecompressionStream||!window.OffscreenCanvas)return I({name:"SecurityError"});k("permission");try{_=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:720},frameRate:{ideal:24,max:30}}});let S=await _;if(!M())return eo(S);f=S,S.getVideoTracks()[0].addEventListener("ended",()=>{S===f&&I({name:"NotReadableError"})},{once:true}),k("loading"),oe()}catch(S){M()&&I(S)}finally{_=null}}}}function ne(S){h==null?void 0:h.disconnect(),N(),l=c=null,o=S,b()&&L(),f&&k("loading"),oe()}function ue(S){if(window.CapsuleCamera.active()){window.CapsuleCamera.attach(S);return}if(l=S.contentWindow,c=S.contentDocument,b()){let O=l;l.capsuleToggle=G,l.capsuleVideo=()=>d=f.clone(),l.capsuleVision=(j,U)=>{if(!(O!==l||!M()||!f||!d)){if(!j||l.gardenVision.ready&&!U)return I();U&&k("ready")}}}else T()&&(l.capsuleHands=re,o.id==="map"&&(h=new MutationObserver(()=>{var _a2;((_a2=R("hand-toggle"))==null?void 0:_a2.disabled)||(h.disconnect(),oe())}),R("hand-toggle")&&h.observe(R("hand-toggle"),{attributes:true,attributeFilter:["disabled"]})));oe()}for(let S of t)S.addEventListener("click",G);document.addEventListener("visibilitychange",()=>document.hidden?W():q()),window.addEventListener("pagehide",W),window.addEventListener("pageshow",S=>{S.persisted&&q()}),queueMicrotask(()=>{P(),q()});async function w(){!m||y||await Promise.race([m.initialized,new Promise(S=>setTimeout(S,1e3))])}return{visit:ne,attach:ue,hints:P,warmMap:w}}var Pe=i=>document.getElementById(i),ri=Pe("viewer"),_s=Pe("frame-mount"),_t=Pe("works"),Bc=Pe("arrival"),Je=i=>i,ys=i=>i,to=i=>Ot.find(e=>e.id===i),Fn=i=>Je(i.name,i.zhName),si=i=>{var _a2;return((_a2=window.capsuleAssets)==null?void 0:_a2[i])||i},xd=document.title,Md=()=>to(location.hash.substring(1));function zc({state:i,refresh:e,send:t,finishDraw:n,gesture:r,prepareLabel:s}){let a=Nc(Je,r),o=null,l=0,c,h=location.href.split("#")[0],d=false,u=()=>o!==null;function p(I){I.replaceChildren(...Ot.map(z=>{let G=document.createElement("button");return G.type="button",G.className="work-item",G.dataset.id=z.id,G.innerHTML='<span class="work-thumb"><img alt=""></span><span class="work-info"><strong></strong><small></small></span><span class="jump" aria-hidden="true">↗</span>',G.querySelector("img").src=si(z.cover),G.querySelector("strong").textContent=Fn(z),G.querySelector("small").textContent=Je(z.medium,z.zhMedium),z===o&&(G.setAttribute("aria-current","page"),G.lastChild.textContent="•"),G.addEventListener("click",()=>{if(_t.open&&_t.close(),o===z){y();return}B(z.id,1)}),G}))}function f(I){let z=ii[I.index],G=to(z.id);Pe("record-work-cover").src=si(G.cover),Pe("record-work").textContent=Fn(G),Pe("record-hook").textContent=Je(z.caption,z.zhCaption),Pe("enter-record").onclick=()=>B(z.id,z.start),Pe("enter-record").setAttribute("aria-label",Je("Enter ","进入")+Fn(G)),Pe("record-card").querySelector("article").scrollTop=0}function _(){return _t.open||!["idle","record","work"].includes(i().phase)||Pe("archive").open?false:(p(Pe("all-works")),_t.showModal(),true)}function m(I){ri.classList.toggle("folded",I);let z=Pe("viewer-fold");z.setAttribute("aria-expanded",String(!I)),z.title=I?Je("Show navigation","显示导航"):Je("Hide navigation","收起导航"),z.setAttribute("aria-label",z.title)}function y(){var _a2,_b;(_b=(_a2=_s.firstChild)==null?void 0:_a2.contentWindow)==null?void 0:_b.focus()}function g(I,z){if(!(I.key!=="Escape"||I.defaultPrevented||z.fullscreenElement||z.querySelector("dialog[open]"))&&!z.querySelector("#settings:not([hidden]),#playlist:not([hidden]),#guidePanel:not([hidden])")){if(ri.classList.contains("folded")){m(false);return}I.preventDefault(),N()}}function v(I){let z=Ot[(I.index+1)%Ot.length];Pe("work-title").textContent=Fn(I),Pe("work-hint").textContent=Je(I.hint,I.zhHint),Pe("work-index").textContent=I.number+" / 05",Pe("back-text").textContent=i().phase==="record"?Je("Record","展签"):Je("Machine","扭蛋机"),Pe("viewer-next").title=Je("Next work · ","下一个作品 · ")+Fn(z),Pe("viewer-next").setAttribute("aria-label",Pe("viewer-next").title),Pe("viewer-next").onclick=()=>B(z.id,1),Pe("viewer-list").setAttribute("aria-label",Je("All works","全部作品")),document.title=Fn(I)+" · History Capsules",ri.dataset.id=I.id,m(false)}let b=I=>I==="japan"||I==="war"?"prints":I;function T(I){}async function k(I,z){let G=++l;o||(c=document.activeElement),o||document.body.classList.add("showing-work"),o=I,a.visit(I),_s.replaceChildren(),Pe("machine").inert=true,ri.hidden=false,v(I),s(I.id,z),Pe("viewer-back").focus({preventScroll:true}),Pe("arrival-copy").textContent=Fn(I),Bc.hidden=false;try{let failed2=function(){if(G!==l)return;Bc.hidden=false;Pe("arrival-copy").textContent="Loading is taking too long.";Pe("reload-work").hidden=false},mounted2=function(){var _a2;if(G!==l)return;clearTimeout(timer);let q=oe.contentDocument;if(!(q==null?void 0:q.body)||!q.querySelector({map:"#stage,#hand-toggle",music:"#app",garden:"#studio",japan:"#art,#before",war:"#art,#before"}[I.id]))return failed2();if(attached===q)return;attached=q;Bc.hidden=true;if(I.id==="music"&&z===2)(_a2=q.querySelector("[data-scene=city]"))==null?void 0:_a2.click();q.addEventListener("keydown",ne=>g(ne,q),true);a.attach(oe);if(!_t.open)y()};var failed=failed2,mounted=mounted2;let K=b(I.id),url="rooms-"+K+".html?v=28";if(K==="prints")url+="&kind="+I.id+"&start="+z;if(K==="map"&&(document.body.classList.contains("no-webgl")||!window.WebGL2RenderingContext))url="map-lite.html?v=28";let oe=document.createElement("iframe"),timer;Pe("reload-work").hidden=true;Pe("reload-work").onclick=()=>k(I,z);Pe("board-work").href="screen.html#"+I.id;oe.title=Fn(I);oe.allow="camera; microphone; fullscreen; display-capture; autoplay";timer=setTimeout(failed2,15500);oe.addEventListener("error",failed2);let attached;oe.addEventListener("load",mounted2);oe.addEventListener("prints-ready",mounted2);oe.src=url;_s.append(oe);t("workOpened",I.id)}catch(Q){console.error(Q),Pe("arrival-copy").textContent=Je("This work could not load. Return to the machine and try again.","作品未能载入，请返回扭蛋机后重试。")}}function B(I,z=1,G=false){var _a2;let Q=to(I);if(!Q||d||!["idle","record","work"].includes(i().phase)||Pe("archive").open)return false;if(_t.open&&_t.close(),!G)try{history[o?"replaceState":"pushState"]({tour:o?!!((_a2=history.state)==null?void 0:_a2.tour):true,start:z},"","#"+I)}catch(e2){}return k(Q,z),true}function L(){if(!o)return;++l,Pe("peek").open&&Pe("peek").close(),_t.open&&_t.close();let I=o;o=null,document.body.classList.remove("showing-work"),a.visit(null),_s.replaceChildren(),ri.hidden=true,Pe("machine").inert=false,document.title=xd,i().phase==="work"?n():(c==null?void 0:c.isConnected)&&c!==document.body?c.focus({preventScroll:true}):Pe(i().phase==="record"?"enter-record":"action").focus({preventScroll:true}),t("workClosed",I.id)}function N(){var _a2;if(!o)return false;if(L(),(_a2=history.state)==null?void 0:_a2.tour)d=true,history.back(),setTimeout(()=>{d=false},300);else try{history.replaceState(null,"",h)}catch(e2){}return true}function W(){var _a2;d=false;let I=Md();I?I!==o&&B(I.id,((_a2=history.state)==null?void 0:_a2.start)||1,true):L()}return addEventListener("popstate",W),addEventListener("hashchange",W),Pe("viewer-back").onclick=N,Pe("viewer-fold").onclick=()=>{m(!ri.classList.contains("folded")),y()},Pe("viewer-list").onclick=Pe("browse").onclick=_,Pe("works-close").onclick=()=>_t.close(),_t.addEventListener("click",I=>{if(I.target!==_t)return;let z=_t.getBoundingClientRect();(I.clientX<z.left||I.clientX>z.right||I.clientY<z.top||I.clientY>z.bottom)&&_t.close()}),document.addEventListener("keydown",I=>{!o||_t.open||Pe("peek").open||I.key!=="Escape"||(I.preventDefault(),I.stopImmediatePropagation(),ri.classList.contains("folded")?m(false):N())},true),{handHints:a.hints,launched:u,blocked:()=>u()||_t.open,work:()=>o==null?void 0:o.id,enter:B,leave:N,setCard:f,browse:_,sync:W,prepare:T}}var _n=[{id:"graphic-design-origins",title:"The Origins of Graphic Design",date:"19th to Early 20th Century",week:"Week 1",styles:"Arts and Crafts, Art Nouveau, and the Vienna Secession",description:"Trace the origins of modern graphic design through color lithography, commercial posters, the influence of ukiyo-e, maps, and information visualization.",art:"A color lithograph–inspired illustration with curling plants and an ukiyo-e wave",color:4,ink:"#495537"},{id:"early-modernism",title:"Early Modernism",date:"1900–1920",week:"Week 2",styles:"Early Modernism, Plakatstil, De Stijl, Constructivism, and the Bauhaus",description:"Design increasingly emphasized function, geometric composition, standardization, sans-serif type, and industrial production.",art:"Primary-color shapes and a factory building in an early modernist composition",color:0,ink:"#753e32"},{id:"art-deco-and-new-typography",title:"Art Deco & New Typography",date:"1920–1939",week:"Week 3",styles:"Art Deco, New Typography, and photomontage",description:"Photography and type came together in graphic design. Explore grids, cyanotypes, and modern design in China, Japan, India, Africa, and Australia.",art:"Indigo photomontage of stepped architecture, a profile, and a streamlined train",color:3,ink:"#314b64"},{id:"postwar-visual-culture",title:"Postwar Visual Culture",date:"1940s–1960s",week:"Week 6",styles:"Swiss Style, Pop Art, and Brazilian Concrete Art",description:"Explore postwar design through rational layouts, Helvetica, ISOTYPE pictorial statistics, and the influence of consumer culture and mass media.",art:"A postwar print composition with a grid, blocks of color, halftones, and walking figures",color:5,ink:"#80432f"},{id:"psychedelia-and-punk",title:"From Psychedelia to Punk",date:"1960–1979",week:"Week 7",styles:"Psychedelic design, corporate visual identity, Punk, and Anti-Design",description:"Rock posters, album covers, corporate logos, and subway wayfinding capture the era alongside DIY collage and counterculture.",art:"A vinyl record surrounded by psychedelic swirls and torn-paper photo collage",color:1,ink:"#793750"},{id:"postmodern-and-digital-design",title:"Postmodern & Digital Design",date:"1980–1999",week:"Week 10",styles:"Postmodernism, New Wave, Memphis, and pixel design",description:"Personal computing and desktop publishing reshaped graphic design. This period spans experimental typography, independent magazines, music graphics, and the early internet.",art:"A collage of colorful geometric patterns, pixel graphics, and an early computer screen",color:6,ink:"#674378"},{id:"y2k-and-digital-compositing",title:"Y2K & Digital Compositing",date:"c. 2000–2010",week:"Week 11",styles:"Y2K futurism, digital compositing, and cross-media design",description:"Metallic and translucent materials featured alongside futuristic typography, digital photography, fashion art direction, mobile devices, and branding.",art:"A chrome ring and translucent blue forms in a Y2K digital composition",color:2,ink:"#245762"},{id:"responsive-and-generative-design",title:"Responsive & Generative Design",date:"2010s to the Present and Beyond",week:"Week 12",styles:"Flat design, minimalism, responsive design, the Y2K revival, and generative design",description:"Explore social media, motion branding, memes, Gen Z aesthetics, visual culture during the pandemic, AI, and immersive experiences.",art:"Lavender and mint generative waves flowing through responsive interface tiles",color:7,ink:"#4e4779"}].map((i,e)=>({...i,index:e,number:String(e+1).padStart(2,"0")})),xs=[12665906,10954812,1743773,2447538,6062652,14456370,7754919,15117893];/**
+
+(function(w,d){
+ 'use strict';
+ var board=w.capsuleDisplay,cn=board||/^zh/i.test(navigator.language||'');
+ var level=board?2:1,zoom=board?1.35:1,stream=null,lastSeen=0,frameId=0,marks=null,swipeMark='',until=0,oldFocus;
+ function id(k){return d.getElementById(k)}
+ function t(a,b){return cn?b:a}
+ try{
+   var saved=JSON.parse(localStorage.getItem('capsules.tracking.v2'));
+   if(saved&&[0,1,2].indexOf(saved.level)!==-1)level=saved.level;
+   if(saved&&saved.zoom>=1&&saved.zoom<=2.5)zoom=saved.zoom;
+ }catch(e){}
+ w.gestureLevel=function(){return level};
+ w.gestureZoom=function(){return zoom};
+ w.tuning=function(){return !panel.hidden};
+ var panel=d.createElement('div');
+ panel.id='tune-panel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','tune-title');
+ panel.innerHTML='<div class="panel-card"><header><h2 id="tune-title">'+t('Gesture settings','手势设置')+'</h2><button id="tune-close" aria-label="'+t('Close','关闭')+'">×</button></header>'+
+ '<div id="feedback"><div class="monitor"><video muted autoplay playsinline webkit-playsinline id="gesture-preview"></video><i id="hand-dot" hidden></i></div><div id="tune-signal"><span></span></div></div>'+
+ '<select id="tune-device" hidden aria-label="'+t('Camera','摄像头')+'"></select>'+
+ '<div class="tune-line">'+t('Sensitivity','灵敏度')+'</div><div id="sensitivity"><button>'+t('Steady','稳健')+'</button><button>'+t('Balanced','标准')+'</button><button>'+t('High','灵敏')+'</button></div>'+
+ '<label for="zone-zoom" class="tune-line">'+t('Camera zoom','取景放大')+'<output id="tune-value"></output></label><input id="zone-zoom" type="range" min="100" max="250" step="5">'+
+ '<div id="hand-modes"><button id="mode-hands">'+t('Hand tracking','手指识别')+'</button><button id="mode-motion">'+t('Wave','挥手识别')+'</button></div><p id="tune-note"></p></div>';
+ d.body.appendChild(panel);
+ var video=id('gesture-preview'),dot=id('hand-dot'),device=id('tune-device'),range=id('zone-zoom'),signal=id('tune-signal').firstChild;
+ var icon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>';
+ function control(which,ref){
+   var b=d.createElement('button');b.id=which;b.hidden=true;b.type='button';b.innerHTML=icon;b.title=t('Gesture settings','手势设置');
+   b.setAttribute('aria-label',b.title);b.setAttribute('aria-haspopup','dialog');b.onclick=open;
+   id(ref).parentNode.insertBefore(b,id(ref).nextSibling);
+ }
+ control('tune-home','hands');control('tune-work','viewer-hands');
+ function update(){
+   var motion=w.CapsuleCamera.active();
+   for(var i=0;i<3;++i)id('sensitivity').children[i].setAttribute('aria-pressed',String(i===level));
+   range.value=Math.round(zoom*100);id('tune-value').textContent=Number(zoom).toFixed(2)+'×';
+   video.style.transform='scale('+(-zoom)+','+zoom+')';
+   id('mode-motion').setAttribute('aria-pressed',String(motion));id('mode-hands').setAttribute('aria-pressed',String(!motion));
+   id('mode-hands').hidden=!w.preciseAvailable;id('mode-motion').disabled=!w.preciseAvailable;
+   id('tune-note').textContent=motion?t('Keep your hand in view. Wave left or right, then pause briefly. Use zoom to bring distant movements closer. This mode cannot detect a pinch.','让手保持在画面内，左右挥手后稍停一下。离得远时可放大取景。挥手模式无法识别捏合。'):t('Hold up one hand. Open your fingers, then touch thumb to index. If your hand looks small, move closer or increase zoom.','举起一只手，先张开，再用拇指与食指捏合。手在画面里太小时，请靠近镜头或放大取景。');
+ }
+ function save(){
+   update();try{localStorage.setItem('capsules.tracking.v2',JSON.stringify({level:level,zoom:zoom}))}catch(e){}
+ }
+ for(var i=0;i<3;++i)(function(n){id('sensitivity').children[n].onclick=function(){level=n;save()}})(i);
+ range.oninput=function(){zoom=Number(range.value)/100;save()};
+ function switchMode(simple){
+   if(w.CapsuleCamera.active()===simple)return;
+   w.swapGestureMode(simple);update();
+ }
+ id('mode-hands').onclick=function(){switchMode(false)};
+ id('mode-motion').onclick=function(){switchMode(true)};
+ device.onchange=function(){w.motionInput=device.value;w.swapGestureMode(w.CapsuleCamera.active())};
+ function size(){
+   var ratio=video.videoWidth/video.videoHeight||4/3;
+   video.parentNode.style.width=Math.min(id('feedback').clientWidth,innerHeight*.33*ratio)+'px';
+   video.parentNode.style.height=Math.round(video.parentNode.clientWidth/ratio)+'px';
+ }
+ function connect(){
+   if(!stream||panel.hidden||video.srcObject===stream)return;
+   video.muted=true;video.srcObject=stream;var play=video.play();if(play&&play.catch)play.catch(function(){});
+   var md=navigator.mediaDevices;
+   if(md&&md.enumerateDevices)md.enumerateDevices().then(function(list){
+     if(panel.hidden||!stream)return;
+     var track=stream.getVideoTracks()[0],active=track&&track.getSettings&&track.getSettings().deviceId;
+     device.options.length=0;
+     for(var i=0;i<list.length;i++){
+       var q=list[i];if(q.kind!=='videoinput'||!q.deviceId)continue;
+       var opt=new Option(q.label||'Camera '+(device.options.length+1),q.deviceId);
+       device.add(opt);if(q.deviceId===active)opt.selected=true;
+     }
+     device.hidden=device.options.length<2;
+   },function(){});
+ }
+ function status(){
+   if(panel.hidden)return;
+   var state=d.body.dataset.gestures,motion=w.CapsuleCamera.active(),on=marks&&Date.now()-lastSeen<280;
+   var label=state==='permission'?t('Allow camera access','请允许使用相机'):state==='loading'?t('Starting recognition…','正在启动识别…'):state!=='ready'?t('Camera off','摄像头未开启'):on?marks.name:motion?t('Wave left or right','请左右挥手'):t('Raise one hand','请举起一只手');
+   if(until>Date.now())label=swipeMark;
+   if(signal.textContent!==label)signal.textContent=label;
+   dot.hidden=!on;
+   if(on){dot.style.left=(marks.x*100)+'%';dot.style.top=(marks.y*100)+'%'}
+   frameId=requestAnimationFrame(status);
+ }
+ function open(){
+   if(!panel.hidden)return;
+   oldFocus=d.activeElement;panel.hidden=false;
+   update();connect();size();status();id('tune-close').focus();
+ }
+ function close(){
+   if(panel.hidden)return;
+   panel.hidden=true;cancelAnimationFrame(frameId);video.pause();video.srcObject=null;device.hidden=true;
+   if(oldFocus&&oldFocus.focus)oldFocus.focus();
+ }
+ video.onloadedmetadata=size;
+ w.addEventListener('resize',function(){if(!panel.hidden)size()});
+ id('tune-close').onclick=close;panel.onclick=function(e){if(e.target===panel)close()};
+ w.addEventListener('keydown',function(e){if(panel.hidden)return;if(e.key==='Escape'){close();e.preventDefault()}e.stopPropagation()},true);
+ function change(state,s){
+   stream=s||null;
+   id('tune-home').hidden=id('tune-work').hidden=!/^(ready|loading)$/.test(state);
+   if(!stream){marks=null;video.pause();video.srcObject=null}
+   if(!panel.hidden){connect();update();if(state==='error')close()}
+ }
+ w.onMotionState=w.onHandState=change;
+ w.gardenHandVisible=function(seen){
+   id('viewer-hands').classList.toggle('hand-seen',seen);
+ };
+ w.motionFeedback=function(x,y,action){
+   if(x==null){marks=null;return}
+   marks={x:x,y:y,name:t('Motion detected','检测到移动')};lastSeen=Date.now();
+   if(action){until=Date.now()+430;swipeMark=action==='next'?t('Right →','向右 →'):t('← Left','← 向左')}
+ };
+ w.preciseFeedback=function(p,aspect){
+   if(!p||!p[8])return;
+   function dist(a,b){return Math.hypot((p[a].x-p[b].x)*aspect,p[a].y-p[b].y)}
+   var span=Math.max(dist(0,9),dist(5,17)*1.07),pinch=dist(4,8)<span*[.40,.46,.5][level];
+   marks={x:1-p[8].x,y:p[8].y,name:pinch?t('Pinch','捏合'):t('Hand detected','已识别手部')};lastSeen=Date.now();
+ };
+ w.captureHand=function(s){
+   var width=s.videoWidth,height=s.videoHeight,cw=Math.round(width/zoom),ch=Math.round(height/zoom);
+   var scale=Math.min(1,720/Math.max(cw,ch));
+   return createImageBitmap(s,Math.floor((width-cw)/2),Math.floor((height-ch)/2),cw,ch,
+     {resizeWidth:Math.round(cw*scale),resizeHeight:Math.round(ch*scale),resizeQuality:'low'});
+ };
+ w.addEventListener('pagehide',close);
+})(window,document);
+</script><script>window.capsuleAssets={"assets/collage.jpg":"assets-collage.jpg","assets/design-history.jpg":"assets-design-history.jpg","assets/sky.jpg":"assets-sky.jpg","assets/sleeve.webp":"assets-sleeve.webp","covers/garden.jpg":"covers-garden.jpg","covers/map.jpg":"covers-map.jpg","covers/music.jpg":"covers-music.jpg","rooms/japan/after/01.jpg":"rooms-japan-after-01.jpg","rooms/japan/after/02.jpg":"rooms-japan-after-02.jpg","rooms/japan/after/03.jpg":"rooms-japan-after-03.jpg","rooms/japan/after/04.jpg":"rooms-japan-after-04.jpg","rooms/japan/after/05.jpg":"rooms-japan-after-05.jpg","rooms/japan/after/06.jpg":"rooms-japan-after-06.jpg","rooms/japan/after/07.jpg":"rooms-japan-after-07.jpg","rooms/japan/after/08.jpg":"rooms-japan-after-08.jpg","rooms/japan/after/09.jpg":"rooms-japan-after-09.jpg","rooms/japan/before/01.jpg":"rooms-japan-before-01.jpg","rooms/japan/before/02.jpg":"rooms-japan-before-02.jpg","rooms/japan/before/03.jpg":"rooms-japan-before-03.jpg","rooms/japan/before/04.jpg":"rooms-japan-before-04.jpg","rooms/japan/before/05.jpg":"rooms-japan-before-05.jpg","rooms/japan/before/06.png":"rooms-japan-before-06.png","rooms/japan/before/07.jpg":"rooms-japan-before-07.jpg","rooms/japan/before/08.jpg":"rooms-japan-before-08.jpg","rooms/japan/before/09.png":"rooms-japan-before-09.png","rooms/war/poster01.jpg":"rooms-war-poster01.jpg","rooms/war/poster02.jpg":"rooms-war-poster02.jpg","rooms/war/poster03.jpg":"rooms-war-poster03.jpg","rooms/war/poster04.jpg":"rooms-war-poster04.jpg","rooms/war/poster05.jpg":"rooms-war-poster05.jpg","rooms/war/poster06.jpg":"rooms-war-poster06.jpg"};(()=>{var Ot=[["music","RIOT FM","Music visualizer","Press Play to see the beat. Use 1 and 2 to change scenes.","RIOT FM","音乐可视化","点播放体验节奏，按 1、2 切换场景。"],["garden","Bloom Atlas","Glow Garden & Windy Pasture","Tap to plant · H for tools · T to switch themes","几何电子花园","花园与牧场","点击播种，按 H 显示工具，按 T 切换主题。"],["map","Creative Journey Map","Pop-up paper world","Click the ribbon to walk. Open the book to visit a scene.","创作启蒙地图","纸雕世界","点击彩带行走，翻开立体册可以进入纸景。"],["war","War Posters","Gesture & texture","Drag to brush. Use the arrows to change posters.","战争海报","手势与肌理","拖动擦显，按左右方向键换图。"],["japan","Japan in Focus","Flashlight archive","Move the light to reveal a photograph. Use the arrows to change prints.","光影日本","手电筒显影","移动光斑显露街景，点箭头换图。"]].map(([i,e,t,n,r,s,a],o)=>({id:i,name:e,medium:t,hint:n,zhName:r,zhMedium:s,zhHint:a,index:o,number:String(o+1).padStart(2,"0"),cover:{japan:"rooms/japan/before/07.jpg",war:"rooms/war/poster01.jpg"}[i]||"covers/"+i+".jpg"})),ii=[["map",1,"Follow a line that turns a map into a personal story.","跟随一条彩带，看看地图怎样讲述个人经历。"],["war",1,"Brush across the 1914–1918 poster to isolate its bold shapes.","擦过战争海报，观察强烈的形状和斜线。"],["japan",1,"Shine a light through an illustrated department store poster.","用光束穿过百货商店的广告画。"],["war",2,"Trace the clock face and lettering in Around the Clock.","沿着《Around the Clock》的钟面和环形文字擦显。"],["music",1,"Play a track and watch the dots pulse over a punk collage.","播放一首歌，让节拍打破点阵。"],["music",2,"Watch the rhythm redraw a city in pixels.","让音乐节奏重新绘制像素城市。"],["japan",6,"Shine a light through Window Shopping to see a Tokyo street.","让百货商店插画与东京街头照片重叠。"],["garden",1,"Plant a geometric flower and watch a pattern grow.","种下一朵几何花，观察图案生长。"]].map(([i,e,t,n])=>({id:i,start:e,caption:t,zhCaption:n}));var Rr=i=>Math.max(0,Math.min(1,i)),Uc=[8,12,16,20];function Qa(){const hu2=Rr,yy=Uc;var mapHandSettings=[{minPalm:.057,extension:.13,reach:.44,fingers:4,spread:.83,travel:.19,slope:2,minMs:105,maxMs:560,cooldown:760,press:.4,release:.57,arm:.56,holdMs:34,anchor:.66,anchorMs:230,anchorDrift:.045,stopMs:165,lostMs:115,resetMs:235,coastMs:0,fast:27,slow:70,dead:.0025,buttonPx:18},{minPalm:.043,extension:.1,reach:.4,fingers:3,spread:.66,travel:.13,slope:1.55,minMs:75,maxMs:620,cooldown:580,press:.46,release:.61,arm:.58,holdMs:22,anchor:.62,anchorMs:265,anchorDrift:.052,stopMs:140,lostMs:155,resetMs:320,coastMs:105,fast:21,slow:54,dead:.002,buttonPx:25},{minPalm:.034,extension:.08,reach:.37,fingers:3,spread:.6,travel:.095,slope:1.35,minMs:60,maxMs:680,cooldown:480,press:.5,release:.64,arm:.6,holdMs:15,anchor:.61,anchorMs:295,anchorDrift:.06,stopMs:120,lostMs:185,resetMs:355,coastMs:145,fast:17,slow:46,dead:.0018,buttonPx:32}];function mapHandConfig(){try{const level=Number(window.gestureLevel());if(level===0||level===2)return mapHandSettings[level]}catch(ignored){}return mapHandSettings[1]}function ZT(points,aspect,cfg){if(!points||points.length!==21||!points.every(p=>p&&Number.isFinite(p.x+p.y)))return null;if(!Number.isFinite(aspect)||aspect<=0)aspect=1;const dist=(i,j)=>Math.hypot((points[i].x-points[j].x)*aspect,points[i].y-points[j].y);const palm=Math.max(dist(0,9),dist(5,17)*1.07);if(palm<cfg.minPalm)return null;let raised=0,closed=0;for(const tip of yy){const reach=dist(tip,tip-3)/palm,extension=(dist(0,tip)-dist(0,tip-2))/palm;if(extension>cfg.extension&&reach>cfg.reach)raised++;if(extension<.015||reach<.32)closed++}const gap=dist(4,8)/palm;return{x:hu2((.84-points[8].x)/.68),y:hu2((points[8].y-.075)/.615),palmX:1-(points[5].x+points[9].x+points[17].x)/3,palmY:(points[5].y+points[9].y+points[17].y)/3,gap,fist:closed===4&&dist(8,5)<palm*.67,open:raised>=cfg.fingers&&gap>cfg.spread}}function vy(){let cursor,drag,armed,candidate,fistTime,stopped,trail,blockedUntil,lastSeen,anchor;let lastWave=-Infinity;function reset(){cursor=drag=candidate=fistTime=anchor=null;armed=stopped=false;trail=[];blockedUntil=0;lastSeen=-Infinity}reset();return function(points,now,aspect=1){const cfg=mapHandConfig(),pose=ZT(points,aspect,cfg);if(!pose||now-lastSeen>cfg.resetMs){if(!pose&&now-lastSeen<cfg.lostMs)return null;const cancel=!!drag;reset();if(cancel||!pose)return{mode:"away",signal:cancel?"cancel":null}}const elapsed=Math.min(now-lastSeen,95);lastSeen=now;if(!cursor)cursor={x:pose.x,y:pose.y};const delta=Math.hypot(pose.x-cursor.x,pose.y-cursor.y);const blend=1-Math.exp(-elapsed/(delta>.057?cfg.fast:cfg.slow));const previous={...cursor};if(delta>cfg.dead){cursor.x+=(pose.x-cursor.x)*blend;cursor.y+=(pose.y-cursor.y)*blend}if(pose.fist){if(fistTime===null)fistTime=now;trail=[];armed=false;candidate=anchor=null;const signal2=drag?"cancel":!stopped&&now-fistTime>=cfg.stopMs?"stop":null;drag=null;if(signal2==="stop")stopped=true;blockedUntil=now+200;return{mode:"fist",signal:signal2,...cursor}}stopped=false;fistTime=null;if(!drag&&pose.gap>cfg.arm){armed=true;if(pose.gap>cfg.anchor)anchor={...cursor,time:now,px:pose.palmX,py:pose.palmY}}if(armed&&!drag&&pose.gap<cfg.press){if(!candidate){const steady=anchor&&now-anchor.time<cfg.anchorMs&&Math.hypot(pose.palmX-anchor.px,pose.palmY-anchor.py)<cfg.anchorDrift;candidate={time:now,aim:steady?{x:anchor.x,y:anchor.y}:previous}}trail=[];if(now-candidate.time>=cfg.holdMs){armed=false;drag={...cursor,aim:candidate.aim};candidate=null;return{mode:"pinch",signal:"press",...drag.aim}}}else candidate=null;if(drag){if(pose.gap>cfg.release){drag=null;armed=true;blockedUntil=now+270;return{mode:"point",signal:"release",...cursor}}const drift=hu2(1-Math.hypot(cursor.x-drag.x,cursor.y-drag.y)*4);return{mode:"pinch",signal:"drag",x:hu2(cursor.x+drift*(drag.aim.x-drag.x)),y:hu2(cursor.y+drift*(drag.aim.y-drag.y))}}let signal=null;if(now<blockedUntil||now-lastWave<=cfg.cooldown)trail=[];else if(pose.open){const x=pose.palmX,y=pose.palmY;trail=trail.filter(p=>now-p.time<=cfg.maxMs);const from=trail.find(p=>now-p.time>=cfg.minMs&&Math.abs(x-p.x)>cfg.travel&&Math.abs(x-p.x)>Math.abs(y-p.y)*cfg.slope);if(from){signal=x>from.x?"next":"prev";lastWave=now;trail=[];armed=false}else trail.push({time:now,x,y})}else if(pose.gap<=cfg.arm||!trail.length||now-trail[trail.length-1].time>=cfg.coastMs)trail=[];return{mode:pose.open?"palm":"point",signal,...cursor}}}return vy()}function Dc(i,e,t,n,r=()=>false){let s=document.createElement("video");s.muted=true,s.playsInline=true,s.srcObject=i;let a,o,l,c,h,d=false,u=false,p=-1,f=-1/0,_,m=new Promise(b=>{_=b});function y(){d=true,_(),clearTimeout(c),clearTimeout(h),cancelAnimationFrame(l),s.pause(),s.srcObject=null,a==null?void 0:a.terminate(),o&&URL.revokeObjectURL(o)}function g(){d||n()}async function v(b){if(!d&&(l=requestAnimationFrame(v),!(r()||u||b-f<33||s.readyState<2||s.currentTime===p))){u=true,f=b,p=s.currentTime;try{let T=await window.captureHand(s);if(d)return T.close();a.postMessage({frame:T,time:b},[T])}catch(e2){g()}}}async function M(){c=setTimeout(g,22e3);try{let[b]=await Promise.all([window.printHandData(),s.play()]);if(d)return;o=URL.createObjectURL(new Blob([b.worker],{type:"text/javascript"})),a=new Worker(o,{name:"capsule-hands"}),a.onerror=g,a.onmessage=({data:T})=>{if(!d){if(T.error)return g();if(clearTimeout(c),c=setTimeout(g,r()?6e4:1e4),T.ready){_(),e(),l=requestAnimationFrame(v);return}u=false,clearTimeout(h),h=setTimeout(()=>t(null,performance.now(),1),380),t(T.landmarks,performance.now(),T.aspect)}},a.postMessage({wasm:b.wasm,model:b.model})}catch(e2){g()}}return M(),{close:y,initialized:m}}var vn=i=>document.getElementById(i),_d={music:["Swipe to switch scenes. Pinch to play or pause.","张掌左右挥动切换场景，捏合播放或暂停。"],garden:["Pinch to plant · V to bloom · Blink for rain · H for tools","捏合播种，比 V 开花，眨眼降雨，按 H 显示工具。"],map:["Swipe to walk. Point and pinch to select. Make a fist to stop.","左右挥手行走，食指瞄准后捏合选择，握拳停步。"],war:["V swipe for posters · Open palm swipe for textures · Pinch to brush","比 V 换图，张掌挥动换肌理，捏合擦显，翻掌切换擦除与显影。"],japan:["Move your palm to aim the light. Pinch to change prints.","张掌移动光束，捏合切换画面。"]},eo=i=>i==null?void 0:i.getTracks().forEach(e=>e.stop());function Nc(i,e){let t=[vn("hands"),vn("viewer-hands")],n=vn("camera-notice"),r="capsules.gestures",s=false;try{s=sessionStorage.getItem(r)==="on"}catch(e2){}let a=new URLSearchParams(location.search).get("gestures");(a==="0"||a==="1")&&(s=a==="1");if(window.CapsuleCamera.active())s=false;let o=null,l,c,h,d,u,p=Qa(),f,_,m,y=false,g="off",v,M=()=>s&&!document.hidden,b=()=>(o==null?void 0:o.id)==="garden",T=()=>o&&!["garden","music"].includes(o.id)&&!(o.id==="map"&&(l==null?void 0:l.mapMove)),R=S=>c==null?void 0:c.getElementById(S);function P(){if(window.CapsuleCamera.active())return window.CapsuleCamera.refresh();let S=g==="ready",O=i("Gestures","手势"),j={off:i("Enable gestures for all works","为全部作品开启手势"),permission:i("Waiting for camera permission. Click to cancel.","等待摄像头授权，点击取消。"),loading:i("Starting hand tracking. Click to stop.","正在启动手势识别，点击关闭。"),ready:i("Gestures on. Click to stop the camera.","手势已开启，点击关闭摄像头。"),error:i("Camera unavailable. Click to retry.","摄像头未开启，点击重试。")}[g];for(let U of t)U.dataset.state=g,U.setAttribute("aria-pressed",String(s&&g!=="error")),U.title=j,U.setAttribute("aria-label",j),U.querySelector(".hand-label").textContent=O;document.body.dataset.phase==="idle"&&(vn("hint").textContent=S?i("Pinch or wave to draw a capsule","点击或捏合抽取扭蛋"):i("Draw a capsule, then click it to enter","抽出扭蛋后，点击球体进入作品")),vn("invite-text").textContent=S?i("Pinch or wave to enter","点击或捏合进入"):i("Click the capsule to enter","点击扭蛋进入"),o&&(vn("work-hint").textContent=S?i(..._d[o.id]):i(o.hint,o.zhHint))}function k(S){g=S,document.body.dataset.gestures=S,P();if(!window.CapsuleCamera.active())window.onHandState(S,f)}function B(S){clearTimeout(v),n.textContent=S,n.hidden=!S,S&&(v=setTimeout(()=>{n.hidden=true},7600))}function L(){m==null?void 0:m.close(),m=null,y=false}function N(){var _a2,_b;u&&(u=null,(_a2=R(o.id==="map"?"hand-end":"gesture"))==null?void 0:_a2.click());let S=d;d=null,b()&&((_b=l==null?void 0:l.gardenVision)==null?void 0:_b.enabled)&&l.gardenVision.end(),eo(S),p=Qa(),t.forEach(O=>O.classList.remove("hand-seen"))}function W(){N(),L(),eo(f),f=null,k("off")}function I(S){if(window.CapsuleCamera.nativeError(S,!!f)){z(false);W();return}let O=S==null?void 0:S.name;s=false,W(),k("error"),B(i(...{NotAllowedError:["Allow camera access, then tap the hand to retry.","请允许浏览器使用摄像头，再点手掌重试。"],NotFoundError:["No camera found. Connect one and tap the hand to retry.","未找到摄像头，连接后点击手掌重试。"],NotReadableError:["Camera busy. Close other camera apps and tap the hand to retry.","摄像头被占用，请关闭其他使用镜头的应用后点击手掌重试。"],SecurityError:["Camera access is unavailable here. Open this page in Chrome.","当前窗口无法使用摄像头，请用 Chrome 打开。"]}[O]||["Tracking stopped. Tap the hand to retry, or use the mouse.","识别已停止，点击手掌重试或使用鼠标。"]))}function z(S){s=S;try{sessionStorage.setItem(r,S?"on":"off")}catch(e2){}B("")}function G(){z(!s),s?q():W()}function Q(S,O,j){var _a2,_b;if(window.tuning()){window.preciseFeedback(S,j);return}if(!M()||g!=="ready"||vn("works").open||vn("archive").open||vn("peek").open)return;for(let C of t)C.classList.toggle("hand-seen",!!S);if(u)return u.sample(S,O,j);if(o&&!(l==null?void 0:l.mapMove)&&(o.id!=="music"||!c))return;let U=p(S,O,j);if((l==null?void 0:l.mapMove)&&(U==null?void 0:U.signal)){l.mapMove(U.signal==="press"?"open":U.signal);return}if(U==null?void 0:U.signal){if(!o){if(["press","next","prev"].includes(U.signal))e();return}if(!c.querySelector("dialog[open],#settings:not([hidden]),#playlist:not([hidden])")&&(U.signal==="press"&&((_a2=R("play"))==null?void 0:_a2.click()),U.signal==="prev"||U.signal==="next")){let C=R("app").dataset.mode,F=C==="city"?"sphere":C==="sphere"||U.signal==="next"?"city":"sphere";(_b=c.querySelector('[data-scene="'+F+'"]'))==null?void 0:_b.click()}}}function K(){if(!(!f||!y||o&&!c||b())){if(T()){if(!u)return;u.active||(u.active=true,u.status("ready"))}k("ready")}}function re(S){let O=u={...S,active:false};return s||z(true),queueMicrotask(()=>{u===O&&(O.status(f?"model":"permission"),q())}),{close(){u===O&&(u=null,!document.hidden&&s&&G())}}}function oe(){var _a2,_b;if(!(!M()||!f)){if(b()){if(!c)return;if(!l.gardenVision)return I();l.gardenVision.enabled||l.gardenVision.start();return}if(m||(m=Dc(f,()=>{y=true,K()},Q,I,()=>(o==null?void 0:o.id)==="map"&&!u&&!(l==null?void 0:l.mapMove))),!(o&&!c)){if(T()&&!u){let S=o.id==="map";if(S&&((_a2=R("hand-toggle"))==null?void 0:_a2.disabled))return;(_b=R(S?"hand-start":"gesture"))==null?void 0:_b.click();return}K()}}}async function q(){var _a2;if(M()){if(f)return oe();if(!_){if(!((_a2=navigator.mediaDevices)==null?void 0:_a2.getUserMedia)||!window.Worker||!window.createImageBitmap||!window.DecompressionStream||!window.OffscreenCanvas)return I({name:"SecurityError"});k("permission");try{_=navigator.mediaDevices.getUserMedia({audio:false,video:{...window.motionInput?{deviceId:{exact:window.motionInput}}:{facingMode:"user"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});let S=await _;if(!M())return eo(S);f=S,S.getVideoTracks()[0].addEventListener("ended",()=>{S===f&&I({name:"NotReadableError"})},{once:true}),k("loading"),oe()}catch(S){M()&&I(S)}finally{_=null}}}}function ne(S){h==null?void 0:h.disconnect(),N(),l=c=null,o=S,b()&&L(),f&&k("loading"),oe()}function ue(S){if(window.CapsuleCamera.active()){window.CapsuleCamera.attach(S);return}if(l=S.contentWindow,c=S.contentDocument,b()){let O=l;l.capsuleToggle=G,l.capsuleVideo=()=>d=f.clone(),l.capsuleVision=(j,U)=>{if(!(O!==l||!M()||!f||!d)){if(!j||l.gardenVision.ready&&!U)return I();U&&k("ready")}}}else T()&&(l.capsuleHands=re,o.id==="map"&&(h=new MutationObserver(()=>{var _a2;((_a2=R("hand-toggle"))==null?void 0:_a2.disabled)||(h.disconnect(),oe())}),R("hand-toggle")&&h.observe(R("hand-toggle"),{attributes:true,attributeFilter:["disabled"]})));oe()}window.swapGestureMode=function(simple){if(window.CapsuleCamera.active()){window.CapsuleCamera.stop()}else{z(false);W()}window.CapsuleCamera.select(simple);let frame=vn("frame-mount").querySelector("iframe");if(frame&&frame.contentDocument)ue(frame);if(simple)window.CapsuleCamera.toggle();else{z(true);q()}};for(let S of t)S.addEventListener("click",G);document.addEventListener("visibilitychange",()=>document.hidden?W():q()),window.addEventListener("pagehide",W),window.addEventListener("pageshow",S=>{S.persisted&&q()}),queueMicrotask(()=>{P(),q()});async function w(){!m||y||await Promise.race([m.initialized,new Promise(S=>setTimeout(S,1e3))])}return{visit:ne,attach:ue,hints:P,warmMap:w}}var Pe=i=>document.getElementById(i),ri=Pe("viewer"),_s=Pe("frame-mount"),_t=Pe("works"),Bc=Pe("arrival"),Je=i=>i,ys=i=>i,to=i=>Ot.find(e=>e.id===i),Fn=i=>Je(i.name,i.zhName),si=i=>{var _a2;return((_a2=window.capsuleAssets)==null?void 0:_a2[i])||i},xd=document.title,Md=()=>to(location.hash.substring(1));function zc({state:i,refresh:e,send:t,finishDraw:n,gesture:r,prepareLabel:s}){let a=Nc(Je,r),o=null,l=0,c,h=location.href.split("#")[0],d=false,u=()=>o!==null;function p(I){I.replaceChildren(...Ot.map(z=>{let G=document.createElement("button");return G.type="button",G.className="work-item",G.dataset.id=z.id,G.innerHTML='<span class="work-thumb"><img alt=""></span><span class="work-info"><strong></strong><small></small></span><span class="jump" aria-hidden="true">↗</span>',G.querySelector("img").src=si(z.cover),G.querySelector("strong").textContent=Fn(z),G.querySelector("small").textContent=Je(z.medium,z.zhMedium),z===o&&(G.setAttribute("aria-current","page"),G.lastChild.textContent="•"),G.addEventListener("click",()=>{if(_t.open&&_t.close(),o===z){y();return}B(z.id,1)}),G}))}function f(I){let z=ii[I.index],G=to(z.id);Pe("record-work-cover").src=si(G.cover),Pe("record-work").textContent=Fn(G),Pe("record-hook").textContent=Je(z.caption,z.zhCaption),Pe("enter-record").onclick=()=>B(z.id,z.start),Pe("enter-record").setAttribute("aria-label",Je("Enter ","进入")+Fn(G)),Pe("record-card").querySelector("article").scrollTop=0}function _(){return _t.open||!["idle","record","work"].includes(i().phase)||Pe("archive").open?false:(p(Pe("all-works")),_t.showModal(),true)}function m(I){ri.classList.toggle("folded",I);let z=Pe("viewer-fold");z.setAttribute("aria-expanded",String(!I)),z.title=I?Je("Show navigation","显示导航"):Je("Hide navigation","收起导航"),z.setAttribute("aria-label",z.title)}function y(){var _a2,_b;(_b=(_a2=_s.firstChild)==null?void 0:_a2.contentWindow)==null?void 0:_b.focus()}function g(I,z){if(!(I.key!=="Escape"||I.defaultPrevented||z.fullscreenElement||z.querySelector("dialog[open]"))&&!z.querySelector("#settings:not([hidden]),#playlist:not([hidden]),#guidePanel:not([hidden])")){if(ri.classList.contains("folded")){m(false);return}I.preventDefault(),N()}}function v(I){let z=Ot[(I.index+1)%Ot.length];Pe("work-title").textContent=Fn(I),Pe("work-hint").textContent=Je(I.hint,I.zhHint),Pe("work-index").textContent=I.number+" / 05",Pe("back-text").textContent=i().phase==="record"?Je("Record","展签"):Je("Machine","扭蛋机"),Pe("viewer-next").title=Je("Next work · ","下一个作品 · ")+Fn(z),Pe("viewer-next").setAttribute("aria-label",Pe("viewer-next").title),Pe("viewer-next").onclick=()=>B(z.id,1),Pe("viewer-list").setAttribute("aria-label",Je("All works","全部作品")),document.title=Fn(I)+" · History Capsules",ri.dataset.id=I.id,m(false)}let b=I=>I==="japan"||I==="war"?"prints":I;function T(I){}async function k(I,z){let G=++l;o||(c=document.activeElement),o||document.body.classList.add("showing-work"),o=I,a.visit(I),_s.replaceChildren(),Pe("machine").inert=true,ri.hidden=false,v(I),s(I.id,z),Pe("viewer-back").focus({preventScroll:true}),Pe("arrival-copy").textContent=Fn(I),Bc.hidden=false;try{let failed2=function(){if(G!==l)return;Bc.hidden=false;Pe("arrival-copy").textContent="Loading is taking too long.";Pe("reload-work").hidden=false;Pe("direct-work").hidden=false},mounted2=function(){var _a2;if(G!==l)return;clearTimeout(timer);let q=oe.contentDocument;if(!(q==null?void 0:q.body)||!q.querySelector({map:"#stage,#hand-toggle",music:"#app",garden:"#studio",japan:"#art,#before",war:"#art,#before"}[I.id]))return failed2();if(attached===q)return;attached=q;Bc.hidden=true;if(I.id==="music"&&z===2)(_a2=q.querySelector("[data-scene=city]"))==null?void 0:_a2.click();q.addEventListener("keydown",ne=>g(ne,q),true);a.attach(oe);if(!_t.open)y()};var failed=failed2,mounted=mounted2;let K=b(I.id),url="rooms-"+K+".html?v=29";if(K==="prints")url+="&kind="+I.id+"&start="+z;if(K==="prints"&&window.capsuleDisplay)url+="&board=1";if(K==="map"&&(document.body.classList.contains("no-webgl")||!window.WebGL2RenderingContext))url="map-lite.html?v=29";let oe=document.createElement("iframe"),timer;Pe("reload-work").hidden=true;Pe("reload-work").onclick=()=>k(I,z);Pe("direct-work").href=url;Pe("direct-work").hidden=true;oe.title=Fn(I);oe.allow="camera; microphone; fullscreen; display-capture; autoplay";timer=setTimeout(failed2,15500);oe.addEventListener("error",failed2);let attached;oe.addEventListener("load",mounted2);oe.addEventListener("prints-ready",mounted2);oe.src=url;_s.append(oe);t("workOpened",I.id)}catch(Q){console.error(Q),Pe("arrival-copy").textContent=Je("This work could not load. Return to the machine and try again.","作品未能载入，请返回扭蛋机后重试。")}}function B(I,z=1,G=false){var _a2;let Q=to(I);if(!Q||d||!["idle","record","work"].includes(i().phase)||Pe("archive").open)return false;if(_t.open&&_t.close(),!G)try{history[o?"replaceState":"pushState"]({tour:o?!!((_a2=history.state)==null?void 0:_a2.tour):true,start:z},"","#"+I)}catch(e2){}return k(Q,z),true}function L(){if(!o)return;++l,Pe("peek").open&&Pe("peek").close(),_t.open&&_t.close();let I=o;o=null,document.body.classList.remove("showing-work"),a.visit(null),_s.replaceChildren(),ri.hidden=true,Pe("machine").inert=false,document.title=xd,i().phase==="work"?n():(c==null?void 0:c.isConnected)&&c!==document.body?c.focus({preventScroll:true}):Pe(i().phase==="record"?"enter-record":"action").focus({preventScroll:true}),t("workClosed",I.id)}function N(){var _a2;if(!o)return false;if(L(),(_a2=history.state)==null?void 0:_a2.tour)d=true,history.back(),setTimeout(()=>{d=false},300);else try{history.replaceState(null,"",h)}catch(e2){}return true}function W(){var _a2;d=false;let I=Md();I?I!==o&&B(I.id,((_a2=history.state)==null?void 0:_a2.start)||1,true):L()}return addEventListener("popstate",W),addEventListener("hashchange",W),Pe("viewer-back").onclick=N,Pe("viewer-fold").onclick=()=>{m(!ri.classList.contains("folded")),y()},Pe("viewer-list").onclick=Pe("browse").onclick=_,Pe("works-close").onclick=()=>_t.close(),_t.addEventListener("click",I=>{if(I.target!==_t)return;let z=_t.getBoundingClientRect();(I.clientX<z.left||I.clientX>z.right||I.clientY<z.top||I.clientY>z.bottom)&&_t.close()}),document.addEventListener("keydown",I=>{!o||_t.open||Pe("peek").open||I.key!=="Escape"||(I.preventDefault(),I.stopImmediatePropagation(),ri.classList.contains("folded")?m(false):N())},true),{handHints:a.hints,launched:u,blocked:()=>u()||_t.open,work:()=>o==null?void 0:o.id,enter:B,leave:N,setCard:f,browse:_,sync:W,prepare:T}}var _n=[{id:"graphic-design-origins",title:"The Origins of Graphic Design",date:"19th to Early 20th Century",week:"Week 1",styles:"Arts and Crafts, Art Nouveau, and the Vienna Secession",description:"Trace the origins of modern graphic design through color lithography, commercial posters, the influence of ukiyo-e, maps, and information visualization.",art:"A color lithograph–inspired illustration with curling plants and an ukiyo-e wave",color:4,ink:"#495537"},{id:"early-modernism",title:"Early Modernism",date:"1900–1920",week:"Week 2",styles:"Early Modernism, Plakatstil, De Stijl, Constructivism, and the Bauhaus",description:"Design increasingly emphasized function, geometric composition, standardization, sans-serif type, and industrial production.",art:"Primary-color shapes and a factory building in an early modernist composition",color:0,ink:"#753e32"},{id:"art-deco-and-new-typography",title:"Art Deco & New Typography",date:"1920–1939",week:"Week 3",styles:"Art Deco, New Typography, and photomontage",description:"Photography and type came together in graphic design. Explore grids, cyanotypes, and modern design in China, Japan, India, Africa, and Australia.",art:"Indigo photomontage of stepped architecture, a profile, and a streamlined train",color:3,ink:"#314b64"},{id:"postwar-visual-culture",title:"Postwar Visual Culture",date:"1940s–1960s",week:"Week 6",styles:"Swiss Style, Pop Art, and Brazilian Concrete Art",description:"Explore postwar design through rational layouts, Helvetica, ISOTYPE pictorial statistics, and the influence of consumer culture and mass media.",art:"A postwar print composition with a grid, blocks of color, halftones, and walking figures",color:5,ink:"#80432f"},{id:"psychedelia-and-punk",title:"From Psychedelia to Punk",date:"1960–1979",week:"Week 7",styles:"Psychedelic design, corporate visual identity, Punk, and Anti-Design",description:"Rock posters, album covers, corporate logos, and subway wayfinding capture the era alongside DIY collage and counterculture.",art:"A vinyl record surrounded by psychedelic swirls and torn-paper photo collage",color:1,ink:"#793750"},{id:"postmodern-and-digital-design",title:"Postmodern & Digital Design",date:"1980–1999",week:"Week 10",styles:"Postmodernism, New Wave, Memphis, and pixel design",description:"Personal computing and desktop publishing reshaped graphic design. This period spans experimental typography, independent magazines, music graphics, and the early internet.",art:"A collage of colorful geometric patterns, pixel graphics, and an early computer screen",color:6,ink:"#674378"},{id:"y2k-and-digital-compositing",title:"Y2K & Digital Compositing",date:"c. 2000–2010",week:"Week 11",styles:"Y2K futurism, digital compositing, and cross-media design",description:"Metallic and translucent materials featured alongside futuristic typography, digital photography, fashion art direction, mobile devices, and branding.",art:"A chrome ring and translucent blue forms in a Y2K digital composition",color:2,ink:"#245762"},{id:"responsive-and-generative-design",title:"Responsive & Generative Design",date:"2010s to the Present and Beyond",week:"Week 12",styles:"Flat design, minimalism, responsive design, the Y2K revival, and generative design",description:"Explore social media, motion branding, memes, Gen Z aesthetics, visual culture during the pandemic, AI, and immersive experiences.",art:"Lavender and mint generative waves flowing through responsive interface tiles",color:7,ink:"#4e4779"}].map((i,e)=>({...i,index:e,number:String(e+1).padStart(2,"0")})),xs=[12665906,10954812,1743773,2447538,6062652,14456370,7754919,15117893];/**
 * @license
 * Copyright 2010-2024 Three.js Authors
 * SPDX-License-Identifier: MIT
@@ -4805,13 +5245,13 @@ void main() {
 `),fragmentShader:["uniform float alpha;","varying float glow;","void main() {","  vec2 p = gl_PointCoord - 0.5;","  float a = exp(-14.0 * dot(p, p));","  gl_FragColor = vec4(0.76, 0.83, 1.0, a * glow * alpha);","}"].join(`
 `)}),u=new es(o,d);return i.add(u),u}function sf(i,e){let t=Qn(1319),n=[],r=[],s=[];for(let c=0;c<(e?72:134);c++){let h=c<22,d=h?(t()-.5)*12:(t()-.46)*27,u=h?.5+t()*8.2:-.85+t()*13.4,p=h?.42+t()*4.4:-4-t()*10;n.push(d,u,p),r.push(t()*$e,.5+t()*1.23);let f=t()>.86;s.push(f?1.52+t()*.8:.62+t()*.6,t())}let a=new Ye;a.setAttribute("position",new _e(n,3)),a.setAttribute("timing",new _e(r,2)),a.setAttribute("appearance",new _e(s,2));let o=new Mt({uniforms:{time:{value:0},pixels:{value:1}},transparent:true,depthWrite:false,blending:bi,vertexShader:["uniform float time;","uniform float pixels;","attribute vec2 timing;","attribute vec2 appearance;","varying float flash;","varying float hue;","void main() {","  float cycle = 0.5 + 0.5 * sin(time * timing.y + timing.x);","  flash = pow(cycle, 13.0);","  hue = appearance.y;","  vec4 point = modelViewMatrix * vec4(position, 1.0);","  gl_Position = projectionMatrix * point;","  gl_PointSize = clamp(appearance.x * (3.0 + 7.8 * flash) * pixels * (16.0 / -point.z), 1.0, 21.0 * pixels);","}"].join(`
 `),fragmentShader:["varying float flash;","varying float hue;","void main() {","  vec2 p = abs(gl_PointCoord - 0.5) * 2.0;","  float r = length(p);","  float core = exp(-15.0 * r * r);","  float halo = exp(-4.5 * r * r) * 0.21;","  float horizontal = exp(-39.0 * p.y - 3.8 * p.x);","  float vertical = exp(-35.0 * p.x - 2.9 * p.y);","  float arms = (horizontal * 0.57 + vertical * 0.73) * flash;","  float alpha = (core + halo + arms) * (0.13 + 0.78 * flash) * (1.0 - smoothstep(0.68, 1.0, r));","  vec3 light = mix(vec3(0.68, 0.82, 1.0), vec3(1.0, 0.90, 0.64), smoothstep(0.36, 0.94, hue));","  gl_FragColor = vec4(mix(light, vec3(1.0), core * flash * 0.86), min(0.98, alpha));","}"].join(`
-`)}),l=new es(a,o);return l.renderOrder=4,i.add(l),l}function Ju(i,e,t){let n=ic(i,!e);n.setPixelRatio(Math.min(window.devicePixelRatio||1,e?1:1.65)),n.shadowMap.autoUpdate=false,n.shadowMap.needsUpdate=!e;let r=new $r,s=new lt(34,1,.1,86);nc(r,!e),ei(r,16760178,32,12,-3.95,4.9,3.1),ei(r,10398459,23,11,3,7.2,-4.5),qm(r),Ym(r);let a=Zm(r),o=Km(r),l=$m(r),c=Qm(r),h=new We;r.add(h);let d=ef(h),u=tf(r);nf(r);let p=e?null:rf(r,n),f=Zu(r,e?140:375,408,[21,13,28],3.25,.58),_=sf(r,e);_.material.uniforms.pixels.value=n.getPixelRatio();let m=Ln(r,0,.31);m.root.visible=false;let y=be(0,0,0),g=be(0,3.57,0),v=be(0,0,0),M=18.95,b=.37,T=.245,R=b,P=T,k=1,B=3.57,L=1,N=false,W=1,I=1,z=0,G=false,Q=true,K=true;return i.addEventListener("webglcontextlost",re=>{re.preventDefault(),Q=false}),i.addEventListener("webglcontextrestored",()=>{Q=true,K=true,n.shadowMap.needsUpdate=!e}),{resize(re,oe){K=true,W=re,I=oe,L=re/oe,s.aspect=L,s.updateProjectionMatrix(),n.setSize(re,oe,false),M=Math.max(18.95,(L<.64?6.44:6.7)/(2*Math.tan(_r.degToRad(17))*L)),l.scale.x=L<.67?.895:1;let q=$n((1.15-L)/.43,0,1);h.position.set(-1.08*q,0,.47*q)},start(re,oe){K=true,G=true,z=oe,m.setColor(re)},end(){K=true,G=false,m.root.visible=false},orbit(re,oe){K=true,R=$n(R-re*.006,.105,.78),P=$n(P+oe*.004,.14,.39)},setOrbit(re,oe){K=true,R=.37+re*.25,P=.245+oe*.104},nearCrank(re,oe){a.hand.getWorldPosition(y).project(s);let q=(y.x+1)*W/2,ne=(1-y.y)*I/2;return Math.hypot(re-q,oe-ne)<Math.max(39,I*.069)},setHover(re){N!==re&&(K=true),N=re},render(re,oe,q){if(!Q||!K&&(t||q&&!G))return;K=false;let ne=t?1:re/1e3,ue=G?(re-z)/1e3:0,w=G&&!t?Math.sin(Math.PI*$n(ue/1.22,0,1)):0,S=oe==="spinning"&&!t,O=S?L<.64?.905:.82:1;k=dn(k,O,.038),B=t?3.36:dn(B,S?3.1:3.36,.042),b=t?R:dn(b,R,.068),T=t?P:dn(T,P,.068),g.set(L<.67?-.61:-.21,B,.24);let j=M*k;s.position.copy(g).add(be(Math.sin(b)*Math.cos(T)*j,Math.sin(T)*j,Math.cos(b)*Math.cos(T)*j)),s.lookAt(g),a.crank.rotation.z=-.52-Xu($n(ue/.93,0,1))*$e*2,a.knobLight.material.opacity=N?.62:.18+w*.31,a.lamps.forEach((C,F)=>{C.emissiveIntensity=.52+w*(1.4+Math.sin(ne*22+F*2.3))});for(let{item:C,home:F,angle:x,phase:D}of o)C.root.position.set(F.x+Math.sin(ne*15+D)*.19*w,F.y+(.5+Math.sin(ne*21+D)*.5)*.32*w,F.z+Math.cos(ne*17+D)*.14*w),C.root.rotation.z=x+w*Math.sin(ne*13+D);let U=G&&ue>.88;if(m.root.visible=U,U){let C=$n((ue-.88)/.86,0,1),F=Math.abs(Math.sin(C*9.4))*(1-C)*.31;m.root.position.set(ps+.17*C,dn(1,.48,C)+F,sc+dn(.934,2.55,C)),m.root.rotation.set(C*5.9,C*.8,.23)}for(let[C,F]of[[c.feed,0],[c.feed2,.33]]){let x=.98-(ne*.068+F)%1*.88;C.root.position.copy(c.neck.getPoint(x,v)),C.root.rotation.set(ne*1.18,ne*.4,.31)}d.intensity=8.2+.7*Math.sin(ne*2.2),u.rotation.z=-.55-ne*.1,p&&(p.material.uniforms.time.value=ne),f.material.uniforms.time.value=ne,_.material.uniforms.time.value=ne,n.render(r,s)}}}function Ku(i,e,t){let n=ic(i);n.setPixelRatio(Math.min(window.devicePixelRatio||1,e?1:1.65));let r=new $r,s=new lt(33,1,.1,37);nc(r),ei(r,16769702,12,6,0,-.2,2);let a=Ln(r,0,1),o=new We;a.root.add(o);let l=Qe(o,.307,.307,.105,ee.darkBrass,0,0,.976,56);l.rotation.x=Math.PI/2,dt(o,.298,.02,ee.lightBrass,0,0,1.026,false),dt(o,.27,.009,ee.cream,0,0,1.029,false);let c=new nn({color:16777215,toneMapped:false}),h=ut(o,new Jn(.265,64),c,0,0,1.031),d=new Map,u=Zu(r,52,933,[3.8,2.4,1.8],5,.7),p=-1,f=0,_=0,m=0,y=0,g=true;return{resize(v,M){g=true,s.aspect=v/M,s.position.set(.03,.85,Math.max(7.1,3/(2*Math.tan(_r.degToRad(16.5))*s.aspect))),s.lookAt(0,-.07,0),s.updateProjectionMatrix(),n.setSize(v,M,false)},show(v,M,b){if(g=true,p=v,a.setColor(p),!d.has(b)){let T=new Pa().load(b,R=>{g=true;let{width:P,height:k}=R.image;R.repeat.set(Math.min(1,k/P),Math.min(1,P/k)),R.offset.set((1-R.repeat.x)/2,(1-R.repeat.y)/2),R.colorSpace=Tt,R.needsUpdate=true});d.set(b,T)}c.map=d.get(b),c.needsUpdate=true,h.rotation.z=.14,_=M},follow(v,M){g=true,m=v,y=M},render(v,M,b){if(p<0||t&&!g)return;g=false;let T=t?0:v/1e3;f=t?1:1-(1-$n((v-_)/730,0,1))**3,a.root.scale.setScalar(dn(.27,1,f)),a.root.position.y=dn(-1.36,.23,f)+Math.sin(T*2.25)*.05,a.root.rotation.set(-.105+y*.12,dn(-.85,Math.sin(T*.81)*.11+m*.35,f),-.14),u.visible=f>.86,u.material.uniforms.time.value=T,n.render(r,s)}}}var we=i=>document.getElementById(i),Ba=new URLSearchParams(window.location.search),$u=Ba.get("quality")==="low",hc=matchMedia("(prefers-reduced-motion: reduce)").matches,bt=we("archive"),Dn=we("scene"),uc=we("action"),af=we("action-label"),ac=we("sound-button"),ms=we("prize"),of=we("record"),za=we("prize-hit"),Va=i=>Ot.find(e=>e.id===ii[i.index].id),oc={music:1,garden:4,map:3,war:0,japan:2},Qu="history-capsules.exhibits.v1",rn=[];try{let i=JSON.parse(localStorage.getItem(Qu)||"[]");Array.isArray(i)&&(rn=[...new Set(i.filter(e=>Ot.some(t=>t.id===e)))])}catch(e){}function ed(){try{localStorage.setItem(Qu,JSON.stringify(rn))}catch(e){}}function lf(){let i=rn.length===Ot.length?[]:rn,e=Ot.filter(a=>!i.includes(a.id));rn.length===Ot.length&&(e=e.filter(a=>a.id!==rn.at(-1)));let t=a=>_n.filter(o=>ii[o.index].id===a.id),n=e.filter(a=>t(a).some(o=>!mn.has(o.id)));n.length&&(e=n);let r=e[Math.floor(Math.random()*e.length)],s=t(r);return s.find(a=>!mn.has(a.id))||s[Math.floor(Math.random()*s.length)]}var lc=we("records-link"),td="history-capsules.graphic-design.v1",gt=null,Ti=null,Oe="idle",dc=performance.now(),ka=0,st=null,Ai=false,Ha=null,cf=0,Ga=false,In=null,St=null;function hf(){try{let i=JSON.parse(localStorage.getItem(td)||"[]");return new Set(_n.filter(e=>Array.isArray(i)&&i.includes(e.id)).map(e=>e.id))}catch(e){return new Set}}var mn=hf(),ft=zc({state:Xa,prepareLabel:df,gesture:()=>{(Oe==="idle"||Oe==="sealed")&&qa("gesture")},finishDraw:()=>Pi("pointer"),send:(i,e)=>Nn(i,"exhibition",e),refresh:()=>{Wa(),Oe==="record"?sd(st,false,false):Ri(Oe)}});function Wa(){we("archive-count").textContent=String(mn.size).padStart(2,"0")+" / "+String(_n.length).padStart(2,"0"),we("collection-summary").textContent=Je(mn.size+" of "+_n.length+" records found","已收集 "+mn.size+" / "+_n.length+" 张展签");try{localStorage.setItem(td,JSON.stringify([...mn]))}catch(e){}}function Xa(){let i=st?{id:st.id,number:st.number,title:st.title,date:st.date,place:"",week:st.week}:null;return{phase:Oe,count:mn.size,total:_n.length,record:i,work:ft.work()||(st?Va(st).id:null)}}function nd(i){(Ha==null?void 0:Ha.readyState)===WebSocket.OPEN&&Ha.send(JSON.stringify(i))}function Nn(i,e,t){let n={type:i,sequence:++cf,source:e,...Xa()};t&&(n.work=t),nd(n),window.dispatchEvent(new CustomEvent("historycapsules:"+i,{detail:n}))}function Ri(i){Oe=i,dc=performance.now(),document.body.dataset.phase=Oe;let[e,t]={idle:["Turn the crank","Draw a capsule, then click it to enter"],spinning:["Dispensing",""],sealed:["Enter work","Click the capsule to enter"],work:["",""],record:[Ai?"Back to archive":"Back to machine",""]}[i],n={idle:["转动摇柄","抽出扭蛋后，点击球体进入作品"],spinning:["抽取中",""],sealed:["进入作品","点击扭蛋进入"],work:["",""],record:[Ai?"返回收藏":"返回扭蛋机",""]}[i];if(af.textContent=Je(e,n[0]),we("hint").textContent=Je(t,n[1]),ft.handHints(),uc.disabled=Oe==="spinning",lc.disabled=Oe==="spinning",lc.hidden=Oe==="sealed",we("skip").hidden=Oe!=="sealed",ms.hidden=Oe!=="sealed",Oe==="sealed"){let r=Va(st),s=Je(r.name,r.zhName);we("prize-name").textContent=s,za.setAttribute("aria-label",Je("Enter ","进入")+s),za.dataset.work=r.id}of.hidden=Oe!=="record",Oe!=="idle"&&(Dn.style.cursor="")}function br(){if(Ga)try{let i=window.AudioContext||window.webkitAudioContext;!In&&i&&(In=new i),(In==null?void 0:In.state)==="suspended"&&In.resume().catch(()=>{})}catch(e){}}function Ei(i,e,t,n,r="sine"){if((In==null?void 0:In.state)!=="running"||!Ga)return;let s=In.createOscillator(),a=In.createGain(),o=In.currentTime+e;s.type=r,s.frequency.setValueAtTime(i,o),s.frequency.exponentialRampToValueAtTime(i*(r==="triangle"?.56:.993),o+t),a.gain.setValueAtTime(1e-4,o),a.gain.exponentialRampToValueAtTime(n,o+.011),a.gain.exponentialRampToValueAtTime(1e-4,o+t),s.connect(a).connect(In.destination),s.start(o),s.stop(o+t+.012)}function id(i){Ga=i,ac.setAttribute("aria-pressed",String(i)),ac.setAttribute("aria-label",i?"Turn sound off":"Turn sound on"),i&&br()}function ja(i){if(Oe!=="idle"||bt.open||ft.blocked())return false;st=lf();let e=Va(st);Ri("spinning"),gt==null?void 0:gt.start(oc[e.id],dc),ft.prepare(e.id);let t=new Image;t.src=si(e.cover);for(let n=0;n<9;n++)Ei(155+n%3*18,n*.085+n*n*.0019,.08,.048,"triangle");return Ei(126,1.1,.21,.065,"triangle"),Ei(95,1.54,.24,.057,"triangle"),Nn("spin",i),ka=window.setTimeout(()=>{ka=0,gt==null?void 0:gt.end(),uf(st,performance.now()),Ri("sealed"),Ei(790,.07,.52,.048),Ei(1185,.12,.57,.031),i==="keyboard"&&za.focus({preventScroll:true}),Nn("dispensed",i)},hc?340:1860),true}function uf(i,e){let t=Va(i),n="#"+xs[oc[t.id]].toString(16).padStart(6,"0");if(ms.style.setProperty("--prize-color",n),ms.style.setProperty("--badge",'url("'+si(t.cover)+'")'),!!gt){if(!Ti&&!ms.classList.contains("no-webgl"))try{Ti=Ku(we("prize-canvas"),$u,hc),fc()}catch(r){console.warn("Capsule renderer unavailable",r),ms.classList.add("no-webgl")}Ti==null?void 0:Ti.show(oc[t.id],e,si(t.cover))}}function Ci(i){if(Oe!=="sealed"||ft.blocked())return false;let e=ii[st.index];return rn.length===Ot.length&&(rn=[]),rn.includes(e.id)||rn.push(e.id),ed(),mn.add(st.id),Wa(),Ri("work"),Ei(589,0,.36,.042),Ei(884,.09,.47,.036),Nn("opened",i),Nn("record",i),ft.enter(e.id,e.start)}function pc(i,e){let t=document.createElement("span");t.className="art-tile";let n=document.createElement("img");n.src=si("assets/design-history.jpg"),n.alt="",n.style.left=-(e.index%4)*100+"%",n.style.top=e.index<4?"0%":"-100%",t.append(n),i.replaceChildren(t)}function rd(i,e){let t=n=>we(e+"-"+n);for(let n of["week","title","date","styles","description"])t(n).textContent=i[n];t("index").textContent=i.number+" / "+String(_n.length).padStart(2,"0"),t("art").setAttribute("aria-label",i.art),pc(t("art"),i)}var Un=we("peek");function df(i,e){Un.open&&Un.close();let t=we("work-record"),n=st&&ii[st.index];if(t.hidden=!n||n.id!==i||n.start!==e,t.hidden)return;let r=ys(st);Un.style.setProperty("--card-ink",r.ink),rd(r,"peek"),pc(we("work-illustration"),r),we("work-week").textContent=r.week,t.title=Je("View record · ","查看展签 · ")+r.title,t.setAttribute("aria-label",t.title)}we("work-record").onclick=()=>Un.showModal();we("peek-close").onclick=()=>Un.close();Un.addEventListener("click",i=>{i.target===Un&&Un.close()});function sd(i,e,t){let n=ys(i);ft.setCard(n),we("record-card").style.setProperty("--card-ink",n.ink),rd(n,"record"),we("record-card").classList.remove("is-flipping"),Ri("record"),e&&(we("record-card").offsetWidth,we("record-card").classList.add("is-flipping")),t&&we("record-title").focus({preventScroll:true})}function Pi(i){if(Oe==="idle")return false;clearTimeout(ka),ka=0,gt==null?void 0:gt.end(),st=null;let e=Ai;return Ai=false,Ri("idle"),e?mc():(i==="pointer"||i==="keyboard")&&uc.focus({preventScroll:true}),Nn("idle",i),true}function mc(){if(Oe!=="idle"||bt.open||ft.blocked()||document.body.classList.contains("kiosk"))return false;let i=_n.map(e=>{let t=mn.has(e.id),n=document.createElement(t?"button":"div");n.className="collection-slot";let r=document.createElement("span");r.className=t?"record-art":"closed-art",r.setAttribute("aria-hidden","true");let s=document.createElement("strong");s.textContent=t?e.title:Je("Undiscovered","尚未发现");let a=document.createElement("small");return a.textContent=t?ys(e).date+" · "+e.week:Je("Record ","展签 ")+e.number,t?(a.lang=Je("en","zh-CN"),pc(r,e),n.type="button",n.addEventListener("click",()=>{bt.close(),st=e,Ai=true,sd(e,false,true),Nn("archiveRecord","pointer")})):(r.textContent="◇",n.setAttribute("aria-disabled","true")),n.append(r,s,a),n});return we("collection").replaceChildren(...i),bt.showModal(),true}function qa(i){return ft.blocked()||bt.open?false:Oe==="idle"?ja(i):Oe==="sealed"?Ci(i):Oe==="record"?Pi(i):false}function pf(i){return we("works").open&&we("works").close(),ft.launched()&&ft.leave(),bt.open&&bt.close(),Ai=false,Oe!=="idle"&&Pi(i),mn.clear(),rn=[],ed(),Wa(),Nn("reset",i),true}function mf(i){let{x:e=0,y:t=0}=i;if(!Number.isFinite(e)||!Number.isFinite(t))return false;let n=r=>Math.min(1,Math.max(-1,r));return gt==null?void 0:gt.setOrbit(n(e),n(t)),true}function cc(i,e="api"){if(typeof i=="string")try{i=JSON.parse(i)}catch(e2){i={action:i.trim()}}if(!i||typeof i!="object")return false;switch(i.action){case"next":return qa(e);case"spin":return ja(e);case"open":return Ci(e);case"reveal":return Ci(e);case"work":return ft.enter(i.id);case"works":return ft.browse();case"close":return we("works").open?(we("works").close(),true):ft.launched()?ft.leave():bt.open?(bt.close(),true):Pi(e);case"reset":return pf(e);case"orbit":return mf(i);case"archive":return mc();case"sound":return typeof i.enabled!="boolean"?false:(id(i.enabled),true);case"ping":return nd({type:"pong",...Xa()}),true;default:return false}}function ff(){let i=we("connection"),e=Ba.get("ws");if(!e&&Ba.get("td")==="1"&&(e=(location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws"),!e)return;i.hidden=false;let t=i.querySelector("span"),n;try{n=new URL(e)}catch(e2){t.textContent="Invalid WebSocket address";return}if(!["ws:","wss:"].includes(n.protocol)){t.textContent="Invalid WebSocket address";return}let r=700,s;function a(){t.textContent="TouchDesigner · waiting";try{Ha=new WebSocket(n)}catch(e2){t.textContent="WebSocket blocked";return}let o=Ha;o.addEventListener("open",()=>{r=700,i.classList.add("is-connected"),t.textContent="TouchDesigner",Nn("ready","bridge")}),o.addEventListener("message",({data:l})=>{typeof l=="string"&&l.length<4096&&cc(l,"touchdesigner")}),o.addEventListener("close",()=>{i.classList.remove("is-connected"),t.textContent="TouchDesigner · retrying",clearTimeout(s),s=window.setTimeout(a,r),r=Math.min(r*1.65,7500)})}a()}function fc(){let i=we("installation").getBoundingClientRect(),e=Math.max(1,Math.round(i.width)),t=Math.max(1,Math.round(i.height));gt==null?void 0:gt.resize(e,t),Ti==null?void 0:Ti.resize(e,t)}function ad(i){!ft.launched()&&!document.hidden&&Oe!=="record"&&!bt.open&&!we("works").open&&(gt==null?void 0:gt.render(i,Oe,["permission","loading"].includes(document.body.dataset.gestures))),Oe==="sealed"&&(Ti==null?void 0:Ti.render(i,Oe,dc)),(gt||Ti)&&requestAnimationFrame(ad)}uc.addEventListener("click",()=>{br(),qa("pointer")});za.addEventListener("click",()=>{br(),Ci("pointer")});we("skip").addEventListener("click",()=>Pi("pointer"));lc.addEventListener("click",()=>{we("works").open&&we("works").close(),Oe==="record"&&(Ai=false,Pi("pointer")),mc()});we("archive-close").addEventListener("click",()=>bt.close());bt.addEventListener("click",i=>{if(i.target!==bt)return;let e=bt.getBoundingClientRect();(i.clientX<e.left||i.clientX>e.right||i.clientY<e.top||i.clientY>e.bottom)&&bt.close()});ac.addEventListener("click",()=>id(!Ga));var gc=we("fullscreen-button");gc.hidden=!document.fullscreenEnabled;gc.addEventListener("click",()=>{(document.fullscreenElement?document.exitFullscreen():we("installation").requestFullscreen()).catch(()=>{})});document.addEventListener("fullscreenchange",()=>gc.setAttribute("aria-label",document.fullscreenElement?"Exit fullscreen":"Enter fullscreen"));document.addEventListener("keydown",i=>{if(!(Un.open||ft.blocked()||bt.open||i.repeat||i.ctrlKey||i.metaKey||i.altKey)){if(Oe==="sealed"&&i.code==="Space"&&i.target!==we("skip")&&i.target!==we("hands")){i.preventDefault(),br(),Ci("keyboard");return}i.code==="Space"&&!i.target.closest("button, a, input, textarea")?(i.preventDefault(),br(),qa("keyboard")):i.key==="Escape"&&Oe!=="idle"&&Pi("keyboard")}});Dn.addEventListener("pointerdown",i=>{!i.isPrimary||i.button!==0||Oe!=="idle"||(St={x:i.clientX,y:i.clientY,atX:i.clientX,atY:i.clientY,dragged:false,id:i.pointerId},Dn.setPointerCapture(i.pointerId))});Dn.addEventListener("pointermove",i=>{if(!gt||Oe!=="idle")return;(St==null?void 0:St.id)===i.pointerId&&(Math.hypot(i.clientX-St.x,i.clientY-St.y)>7&&(St.dragged=true),St.dragged&&gt.orbit(i.clientX-St.atX,i.clientY-St.atY),St.atX=i.clientX,St.atY=i.clientY);let e=gt.nearCrank(i.clientX,i.clientY);gt.setHover(e&&!(St==null?void 0:St.dragged)),Dn.style.cursor=(St==null?void 0:St.dragged)?"grabbing":e?"pointer":"grab"});Dn.addEventListener("pointerup",i=>{(St==null?void 0:St.id)===i.pointerId&&(!St.dragged&&(gt==null?void 0:gt.nearCrank(i.clientX,i.clientY))&&(br(),ja("pointer")),St=null,gt==null?void 0:gt.setHover(false))});Dn.addEventListener("pointerleave",()=>gt==null?void 0:gt.setHover(false));Dn.addEventListener("lostpointercapture",()=>{St=null,gt==null?void 0:gt.setHover(false)});document.addEventListener("pointermove",i=>{Oe==="sealed"&&(Ti==null?void 0:Ti.follow(i.clientX/innerWidth-.5,i.clientY/innerHeight-.5))});document.body.classList.toggle("kiosk",Ba.get("kiosk")==="1");try{gt=Ju(Dn,$u,hc),fc(),requestAnimationFrame(ad)}catch(i){console.warn("3D unavailable. History Capsules will use the illustrated view.",i),document.body.classList.add("no-webgl")}window.addEventListener("resize",fc);Wa();Ri("idle");window.HistoryCapsules=Object.freeze({command:cc,spin:()=>ja("api"),open:()=>Ci("api"),reveal:()=>Ci("api"),close:()=>cc("close"),state:Xa});ft.sync();ff()})();
+`)}),l=new es(a,o);return l.renderOrder=4,i.add(l),l}function Ju(i,e,t){let n=ic(i,!e);n.setPixelRatio(Math.min(window.devicePixelRatio||1,e?Math.min(1,1280/innerHeight):1.65)),n.shadowMap.autoUpdate=false,n.shadowMap.needsUpdate=!e;let r=new $r,s=new lt(34,1,.1,86);nc(r,!e),ei(r,16760178,32,12,-3.95,4.9,3.1),ei(r,10398459,23,11,3,7.2,-4.5),qm(r),Ym(r);let a=Zm(r),o=Km(r),l=$m(r),c=Qm(r),h=new We;r.add(h);let d=ef(h),u=tf(r);nf(r);let p=e?null:rf(r,n),f=Zu(r,e?140:375,408,[21,13,28],3.25,.58),_=sf(r,e);_.material.uniforms.pixels.value=n.getPixelRatio();let m=Ln(r,0,.31);m.root.visible=false;let y=be(0,0,0),g=be(0,3.57,0),v=be(0,0,0),M=18.95,b=.37,T=.245,R=b,P=T,k=1,B=3.57,L=1,N=false,W=1,I=1,z=0,G=false,Q=true,K=true;return i.addEventListener("webglcontextlost",re=>{re.preventDefault(),Q=false}),i.addEventListener("webglcontextrestored",()=>{Q=true,K=true,n.shadowMap.needsUpdate=!e}),{resize(re,oe){K=true,W=re,I=oe,L=re/oe,s.aspect=L,s.updateProjectionMatrix(),n.setSize(re,oe,false),M=Math.max(18.95,(L<.64?6.44:6.7)/(2*Math.tan(_r.degToRad(17))*L)),l.scale.x=L<.67?.895:1;let q=$n((1.15-L)/.43,0,1);h.position.set(-1.08*q,0,.47*q)},start(re,oe){K=true,G=true,z=oe,m.setColor(re)},end(){K=true,G=false,m.root.visible=false},orbit(re,oe){K=true,R=$n(R-re*.006,.105,.78),P=$n(P+oe*.004,.14,.39)},setOrbit(re,oe){K=true,R=.37+re*.25,P=.245+oe*.104},nearCrank(re,oe){a.hand.getWorldPosition(y).project(s);let q=(y.x+1)*W/2,ne=(1-y.y)*I/2;return Math.hypot(re-q,oe-ne)<Math.max(39,I*.069)},setHover(re){N!==re&&(K=true),N=re},render(re,oe,q){if(!Q||!K&&(t||q&&!G))return;K=false;let ne=t?1:re/1e3,ue=G?(re-z)/1e3:0,w=G&&!t?Math.sin(Math.PI*$n(ue/1.22,0,1)):0,S=oe==="spinning"&&!t,O=S?L<.64?.905:.82:1;k=dn(k,O,.038),B=t?3.36:dn(B,S?3.1:3.36,.042),b=t?R:dn(b,R,.068),T=t?P:dn(T,P,.068),g.set(L<.67?-.61:-.21,B,.24);let j=M*k;s.position.copy(g).add(be(Math.sin(b)*Math.cos(T)*j,Math.sin(T)*j,Math.cos(b)*Math.cos(T)*j)),s.lookAt(g),a.crank.rotation.z=-.52-Xu($n(ue/.93,0,1))*$e*2,a.knobLight.material.opacity=N?.62:.18+w*.31,a.lamps.forEach((C,F)=>{C.emissiveIntensity=.52+w*(1.4+Math.sin(ne*22+F*2.3))});for(let{item:C,home:F,angle:x,phase:D}of o)C.root.position.set(F.x+Math.sin(ne*15+D)*.19*w,F.y+(.5+Math.sin(ne*21+D)*.5)*.32*w,F.z+Math.cos(ne*17+D)*.14*w),C.root.rotation.z=x+w*Math.sin(ne*13+D);let U=G&&ue>.88;if(m.root.visible=U,U){let C=$n((ue-.88)/.86,0,1),F=Math.abs(Math.sin(C*9.4))*(1-C)*.31;m.root.position.set(ps+.17*C,dn(1,.48,C)+F,sc+dn(.934,2.55,C)),m.root.rotation.set(C*5.9,C*.8,.23)}for(let[C,F]of[[c.feed,0],[c.feed2,.33]]){let x=.98-(ne*.068+F)%1*.88;C.root.position.copy(c.neck.getPoint(x,v)),C.root.rotation.set(ne*1.18,ne*.4,.31)}d.intensity=8.2+.7*Math.sin(ne*2.2),u.rotation.z=-.55-ne*.1,p&&(p.material.uniforms.time.value=ne),f.material.uniforms.time.value=ne,_.material.uniforms.time.value=ne,n.render(r,s)}}}function Ku(i,e,t){let n=ic(i);n.setPixelRatio(Math.min(window.devicePixelRatio||1,e?Math.min(1,1280/innerHeight):1.65));let r=new $r,s=new lt(33,1,.1,37);nc(r),ei(r,16769702,12,6,0,-.2,2);let a=Ln(r,0,1),o=new We;a.root.add(o);let l=Qe(o,.307,.307,.105,ee.darkBrass,0,0,.976,56);l.rotation.x=Math.PI/2,dt(o,.298,.02,ee.lightBrass,0,0,1.026,false),dt(o,.27,.009,ee.cream,0,0,1.029,false);let c=new nn({color:16777215,toneMapped:false}),h=ut(o,new Jn(.265,64),c,0,0,1.031),d=new Map,u=Zu(r,52,933,[3.8,2.4,1.8],5,.7),p=-1,f=0,_=0,m=0,y=0,g=true;return{resize(v,M){g=true,s.aspect=v/M,s.position.set(.03,.85,Math.max(7.1,3/(2*Math.tan(_r.degToRad(16.5))*s.aspect))),s.lookAt(0,-.07,0),s.updateProjectionMatrix(),n.setSize(v,M,false)},show(v,M,b){if(g=true,p=v,a.setColor(p),!d.has(b)){let T=new Pa().load(b,R=>{g=true;let{width:P,height:k}=R.image;R.repeat.set(Math.min(1,k/P),Math.min(1,P/k)),R.offset.set((1-R.repeat.x)/2,(1-R.repeat.y)/2),R.colorSpace=Tt,R.needsUpdate=true});d.set(b,T)}c.map=d.get(b),c.needsUpdate=true,h.rotation.z=.14,_=M},follow(v,M){g=true,m=v,y=M},render(v,M,b){if(p<0||t&&!g)return;g=false;let T=t?0:v/1e3;f=t?1:1-(1-$n((v-_)/730,0,1))**3,a.root.scale.setScalar(dn(.27,1,f)),a.root.position.y=dn(-1.36,.23,f)+Math.sin(T*2.25)*.05,a.root.rotation.set(-.105+y*.12,dn(-.85,Math.sin(T*.81)*.11+m*.35,f),-.14),u.visible=f>.86,u.material.uniforms.time.value=T,n.render(r,s)}}}var we=i=>document.getElementById(i),Ba=new URLSearchParams(window.location.search),$u=Ba.get("quality")==="low"||window.capsuleDisplay&&Ba.get("quality")!=="high",hc=matchMedia("(prefers-reduced-motion: reduce)").matches,bt=we("archive"),Dn=we("scene"),uc=we("action"),af=we("action-label"),ac=we("sound-button"),ms=we("prize"),of=we("record"),za=we("prize-hit"),Va=i=>Ot.find(e=>e.id===ii[i.index].id),oc={music:1,garden:4,map:3,war:0,japan:2},Qu="history-capsules.exhibits.v1",rn=[];try{let i=JSON.parse(localStorage.getItem(Qu)||"[]");Array.isArray(i)&&(rn=[...new Set(i.filter(e=>Ot.some(t=>t.id===e)))])}catch(e){}function ed(){try{localStorage.setItem(Qu,JSON.stringify(rn))}catch(e){}}function lf(){let i=rn.length===Ot.length?[]:rn,e=Ot.filter(a=>!i.includes(a.id));rn.length===Ot.length&&(e=e.filter(a=>a.id!==rn.at(-1)));let t=a=>_n.filter(o=>ii[o.index].id===a.id),n=e.filter(a=>t(a).some(o=>!mn.has(o.id)));n.length&&(e=n);let r=e[Math.floor(Math.random()*e.length)],s=t(r);return s.find(a=>!mn.has(a.id))||s[Math.floor(Math.random()*s.length)]}var lc=we("records-link"),td="history-capsules.graphic-design.v1",gt=null,Ti=null,Oe="idle",dc=performance.now(),ka=0,st=null,Ai=false,Ha=null,cf=0,Ga=false,In=null,St=null;function hf(){try{let i=JSON.parse(localStorage.getItem(td)||"[]");return new Set(_n.filter(e=>Array.isArray(i)&&i.includes(e.id)).map(e=>e.id))}catch(e){return new Set}}var mn=hf(),ft=zc({state:Xa,prepareLabel:df,gesture:()=>{(Oe==="idle"||Oe==="sealed")&&qa("gesture")},finishDraw:()=>Pi("pointer"),send:(i,e)=>Nn(i,"exhibition",e),refresh:()=>{Wa(),Oe==="record"?sd(st,false,false):Ri(Oe)}});function Wa(){we("archive-count").textContent=String(mn.size).padStart(2,"0")+" / "+String(_n.length).padStart(2,"0"),we("collection-summary").textContent=Je(mn.size+" of "+_n.length+" records found","已收集 "+mn.size+" / "+_n.length+" 张展签");try{localStorage.setItem(td,JSON.stringify([...mn]))}catch(e){}}function Xa(){let i=st?{id:st.id,number:st.number,title:st.title,date:st.date,place:"",week:st.week}:null;return{phase:Oe,count:mn.size,total:_n.length,record:i,work:ft.work()||(st?Va(st).id:null)}}function nd(i){(Ha==null?void 0:Ha.readyState)===WebSocket.OPEN&&Ha.send(JSON.stringify(i))}function Nn(i,e,t){let n={type:i,sequence:++cf,source:e,...Xa()};t&&(n.work=t),nd(n),window.dispatchEvent(new CustomEvent("historycapsules:"+i,{detail:n}))}function Ri(i){Oe=i,dc=performance.now(),document.body.dataset.phase=Oe;let[e,t]={idle:["Turn the crank","Draw a capsule, then click it to enter"],spinning:["Dispensing",""],sealed:["Enter work","Click the capsule to enter"],work:["",""],record:[Ai?"Back to archive":"Back to machine",""]}[i],n={idle:["转动摇柄","抽出扭蛋后，点击球体进入作品"],spinning:["抽取中",""],sealed:["进入作品","点击扭蛋进入"],work:["",""],record:[Ai?"返回收藏":"返回扭蛋机",""]}[i];if(af.textContent=Je(e,n[0]),we("hint").textContent=Je(t,n[1]),ft.handHints(),uc.disabled=Oe==="spinning",lc.disabled=Oe==="spinning",lc.hidden=Oe==="sealed",we("skip").hidden=Oe!=="sealed",ms.hidden=Oe!=="sealed",Oe==="sealed"){let r=Va(st),s=Je(r.name,r.zhName);we("prize-name").textContent=s,za.setAttribute("aria-label",Je("Enter ","进入")+s),za.dataset.work=r.id}of.hidden=Oe!=="record",Oe!=="idle"&&(Dn.style.cursor="")}function br(){if(Ga)try{let i=window.AudioContext||window.webkitAudioContext;!In&&i&&(In=new i),(In==null?void 0:In.state)==="suspended"&&In.resume().catch(()=>{})}catch(e){}}function Ei(i,e,t,n,r="sine"){if((In==null?void 0:In.state)!=="running"||!Ga)return;let s=In.createOscillator(),a=In.createGain(),o=In.currentTime+e;s.type=r,s.frequency.setValueAtTime(i,o),s.frequency.exponentialRampToValueAtTime(i*(r==="triangle"?.56:.993),o+t),a.gain.setValueAtTime(1e-4,o),a.gain.exponentialRampToValueAtTime(n,o+.011),a.gain.exponentialRampToValueAtTime(1e-4,o+t),s.connect(a).connect(In.destination),s.start(o),s.stop(o+t+.012)}function id(i){Ga=i,ac.setAttribute("aria-pressed",String(i)),ac.setAttribute("aria-label",i?"Turn sound off":"Turn sound on"),i&&br()}function ja(i){if(Oe!=="idle"||bt.open||ft.blocked())return false;st=lf();let e=Va(st);Ri("spinning"),gt==null?void 0:gt.start(oc[e.id],dc),ft.prepare(e.id);let t=new Image;t.src=si(e.cover);for(let n=0;n<9;n++)Ei(155+n%3*18,n*.085+n*n*.0019,.08,.048,"triangle");return Ei(126,1.1,.21,.065,"triangle"),Ei(95,1.54,.24,.057,"triangle"),Nn("spin",i),ka=window.setTimeout(()=>{ka=0,gt==null?void 0:gt.end(),uf(st,performance.now()),Ri("sealed"),Ei(790,.07,.52,.048),Ei(1185,.12,.57,.031),i==="keyboard"&&za.focus({preventScroll:true}),Nn("dispensed",i)},hc?340:1860),true}function uf(i,e){let t=Va(i),n="#"+xs[oc[t.id]].toString(16).padStart(6,"0");if(ms.style.setProperty("--prize-color",n),ms.style.setProperty("--badge",'url("'+si(t.cover)+'")'),!!gt){if(!Ti&&!ms.classList.contains("no-webgl"))try{Ti=Ku(we("prize-canvas"),$u,hc),fc()}catch(r){console.warn("Capsule renderer unavailable",r),ms.classList.add("no-webgl")}Ti==null?void 0:Ti.show(oc[t.id],e,si(t.cover))}}function Ci(i){if(Oe!=="sealed"||ft.blocked())return false;let e=ii[st.index];return rn.length===Ot.length&&(rn=[]),rn.includes(e.id)||rn.push(e.id),ed(),mn.add(st.id),Wa(),Ri("work"),Ei(589,0,.36,.042),Ei(884,.09,.47,.036),Nn("opened",i),Nn("record",i),ft.enter(e.id,e.start)}function pc(i,e){let t=document.createElement("span");t.className="art-tile";let n=document.createElement("img");n.src=si("assets/design-history.jpg"),n.alt="",n.style.left=-(e.index%4)*100+"%",n.style.top=e.index<4?"0%":"-100%",t.append(n),i.replaceChildren(t)}function rd(i,e){let t=n=>we(e+"-"+n);for(let n of["week","title","date","styles","description"])t(n).textContent=i[n];t("index").textContent=i.number+" / "+String(_n.length).padStart(2,"0"),t("art").setAttribute("aria-label",i.art),pc(t("art"),i)}var Un=we("peek");function df(i,e){Un.open&&Un.close();let t=we("work-record"),n=st&&ii[st.index];if(t.hidden=!n||n.id!==i||n.start!==e,t.hidden)return;let r=ys(st);Un.style.setProperty("--card-ink",r.ink),rd(r,"peek"),pc(we("work-illustration"),r),we("work-week").textContent=r.week,t.title=Je("View record · ","查看展签 · ")+r.title,t.setAttribute("aria-label",t.title)}we("work-record").onclick=()=>Un.showModal();we("peek-close").onclick=()=>Un.close();Un.addEventListener("click",i=>{i.target===Un&&Un.close()});function sd(i,e,t){let n=ys(i);ft.setCard(n),we("record-card").style.setProperty("--card-ink",n.ink),rd(n,"record"),we("record-card").classList.remove("is-flipping"),Ri("record"),e&&(we("record-card").offsetWidth,we("record-card").classList.add("is-flipping")),t&&we("record-title").focus({preventScroll:true})}function Pi(i){if(Oe==="idle")return false;clearTimeout(ka),ka=0,gt==null?void 0:gt.end(),st=null;let e=Ai;return Ai=false,Ri("idle"),e?mc():(i==="pointer"||i==="keyboard")&&uc.focus({preventScroll:true}),Nn("idle",i),true}function mc(){if(Oe!=="idle"||bt.open||ft.blocked()||document.body.classList.contains("kiosk"))return false;let i=_n.map(e=>{let t=mn.has(e.id),n=document.createElement(t?"button":"div");n.className="collection-slot";let r=document.createElement("span");r.className=t?"record-art":"closed-art",r.setAttribute("aria-hidden","true");let s=document.createElement("strong");s.textContent=t?e.title:Je("Undiscovered","尚未发现");let a=document.createElement("small");return a.textContent=t?ys(e).date+" · "+e.week:Je("Record ","展签 ")+e.number,t?(a.lang=Je("en","zh-CN"),pc(r,e),n.type="button",n.addEventListener("click",()=>{bt.close(),st=e,Ai=true,sd(e,false,true),Nn("archiveRecord","pointer")})):(r.textContent="◇",n.setAttribute("aria-disabled","true")),n.append(r,s,a),n});return we("collection").replaceChildren(...i),bt.showModal(),true}function qa(i){return ft.blocked()||bt.open?false:Oe==="idle"?ja(i):Oe==="sealed"?Ci(i):Oe==="record"?Pi(i):false}function pf(i){return we("works").open&&we("works").close(),ft.launched()&&ft.leave(),bt.open&&bt.close(),Ai=false,Oe!=="idle"&&Pi(i),mn.clear(),rn=[],ed(),Wa(),Nn("reset",i),true}function mf(i){let{x:e=0,y:t=0}=i;if(!Number.isFinite(e)||!Number.isFinite(t))return false;let n=r=>Math.min(1,Math.max(-1,r));return gt==null?void 0:gt.setOrbit(n(e),n(t)),true}function cc(i,e="api"){if(typeof i=="string")try{i=JSON.parse(i)}catch(e2){i={action:i.trim()}}if(!i||typeof i!="object")return false;switch(i.action){case"next":return qa(e);case"spin":return ja(e);case"open":return Ci(e);case"reveal":return Ci(e);case"work":return ft.enter(i.id);case"works":return ft.browse();case"close":return we("works").open?(we("works").close(),true):ft.launched()?ft.leave():bt.open?(bt.close(),true):Pi(e);case"reset":return pf(e);case"orbit":return mf(i);case"archive":return mc();case"sound":return typeof i.enabled!="boolean"?false:(id(i.enabled),true);case"ping":return nd({type:"pong",...Xa()}),true;default:return false}}function ff(){let i=we("connection"),e=Ba.get("ws");if(!e&&Ba.get("td")==="1"&&(e=(location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws"),!e)return;i.hidden=false;let t=i.querySelector("span"),n;try{n=new URL(e)}catch(e2){t.textContent="Invalid WebSocket address";return}if(!["ws:","wss:"].includes(n.protocol)){t.textContent="Invalid WebSocket address";return}let r=700,s;function a(){t.textContent="TouchDesigner · waiting";try{Ha=new WebSocket(n)}catch(e2){t.textContent="WebSocket blocked";return}let o=Ha;o.addEventListener("open",()=>{r=700,i.classList.add("is-connected"),t.textContent="TouchDesigner",Nn("ready","bridge")}),o.addEventListener("message",({data:l})=>{typeof l=="string"&&l.length<4096&&cc(l,"touchdesigner")}),o.addEventListener("close",()=>{i.classList.remove("is-connected"),t.textContent="TouchDesigner · retrying",clearTimeout(s),s=window.setTimeout(a,r),r=Math.min(r*1.65,7500)})}a()}function fc(){let i=we("installation").getBoundingClientRect(),e=Math.max(1,Math.round(i.width)),t=Math.max(1,Math.round(i.height));gt==null?void 0:gt.resize(e,t),Ti==null?void 0:Ti.resize(e,t)}function ad(i){!ft.launched()&&!document.hidden&&Oe!=="record"&&!bt.open&&!we("works").open&&(gt==null?void 0:gt.render(i,Oe,["permission","loading"].includes(document.body.dataset.gestures))),Oe==="sealed"&&(Ti==null?void 0:Ti.render(i,Oe,dc)),(gt||Ti)&&requestAnimationFrame(ad)}uc.addEventListener("click",()=>{br(),qa("pointer")});za.addEventListener("click",()=>{br(),Ci("pointer")});we("skip").addEventListener("click",()=>Pi("pointer"));lc.addEventListener("click",()=>{we("works").open&&we("works").close(),Oe==="record"&&(Ai=false,Pi("pointer")),mc()});we("archive-close").addEventListener("click",()=>bt.close());bt.addEventListener("click",i=>{if(i.target!==bt)return;let e=bt.getBoundingClientRect();(i.clientX<e.left||i.clientX>e.right||i.clientY<e.top||i.clientY>e.bottom)&&bt.close()});ac.addEventListener("click",()=>id(!Ga));var gc=we("fullscreen-button");gc.hidden=!document.fullscreenEnabled;gc.addEventListener("click",()=>{(document.fullscreenElement?document.exitFullscreen():we("installation").requestFullscreen()).catch(()=>{})});document.addEventListener("fullscreenchange",()=>gc.setAttribute("aria-label",document.fullscreenElement?"Exit fullscreen":"Enter fullscreen"));document.addEventListener("keydown",i=>{if(!(Un.open||ft.blocked()||bt.open||i.repeat||i.ctrlKey||i.metaKey||i.altKey)){if(Oe==="sealed"&&i.code==="Space"&&i.target!==we("skip")&&i.target!==we("hands")){i.preventDefault(),br(),Ci("keyboard");return}i.code==="Space"&&!i.target.closest("button, a, input, textarea")?(i.preventDefault(),br(),qa("keyboard")):i.key==="Escape"&&Oe!=="idle"&&Pi("keyboard")}});Dn.addEventListener("pointerdown",i=>{!i.isPrimary||i.button!==0||Oe!=="idle"||(St={x:i.clientX,y:i.clientY,atX:i.clientX,atY:i.clientY,dragged:false,id:i.pointerId},Dn.setPointerCapture(i.pointerId))});Dn.addEventListener("pointermove",i=>{if(!gt||Oe!=="idle")return;(St==null?void 0:St.id)===i.pointerId&&(Math.hypot(i.clientX-St.x,i.clientY-St.y)>7&&(St.dragged=true),St.dragged&&gt.orbit(i.clientX-St.atX,i.clientY-St.atY),St.atX=i.clientX,St.atY=i.clientY);let e=gt.nearCrank(i.clientX,i.clientY);gt.setHover(e&&!(St==null?void 0:St.dragged)),Dn.style.cursor=(St==null?void 0:St.dragged)?"grabbing":e?"pointer":"grab"});Dn.addEventListener("pointerup",i=>{(St==null?void 0:St.id)===i.pointerId&&(!St.dragged&&(gt==null?void 0:gt.nearCrank(i.clientX,i.clientY))&&(br(),ja("pointer")),St=null,gt==null?void 0:gt.setHover(false))});Dn.addEventListener("pointerleave",()=>gt==null?void 0:gt.setHover(false));Dn.addEventListener("lostpointercapture",()=>{St=null,gt==null?void 0:gt.setHover(false)});document.addEventListener("pointermove",i=>{Oe==="sealed"&&(Ti==null?void 0:Ti.follow(i.clientX/innerWidth-.5,i.clientY/innerHeight-.5))});document.body.classList.toggle("kiosk",Ba.get("kiosk")==="1");try{gt=Ju(Dn,$u,hc),fc(),requestAnimationFrame(ad)}catch(i){console.warn("3D unavailable. History Capsules will use the illustrated view.",i),document.body.classList.add("no-webgl")}document.querySelector(".fallback-machine").onclick=()=>{if(Oe==="idle")uc.click()};if(document.body.classList.contains("no-webgl")){const portrait=new Image;portrait.onload=()=>document.querySelector(".fallback-machine").classList.add("painted");portrait.src="machine.webp"}window.addEventListener("resize",fc);Wa();Ri("idle");window.HistoryCapsules=Object.freeze({command:cc,spin:()=>ja("api"),open:()=>Ci("api"),reveal:()=>Ci("api"),close:()=>cc("close"),state:Xa});ft.sync();ff()})();
 </script>
-<script>if(window.HistoryCapsules){document.documentElement.classList.add("capsules-live")}else if(!/[?&]full=1/.test(location.search)){location.replace("screen.html"+location.hash)}</script>
+<script>if(window.HistoryCapsules){document.documentElement.classList.add("capsules-live")}</script>
 <style>.capsules-live #still-archive{display:none!important}</style><style>
 #still-archive{position:fixed;z-index:99999;left:0;top:0;width:100%;height:100%;box-sizing:border-box;overflow:auto;background:#071235;color:#f5ead1;font:18px/1.5 Georgia,serif;text-align:center;padding:5vh 5vw}
 #still-archive h1{margin:0 0 1rem;font:normal 2.6em/1 Georgia,serif}#still-archive p{font:16px/1.5 system-ui,sans-serif;margin:0 auto 2em;color:#ced9eb}
 #still-archive a{display:inline-block;width:280px;max-width:95%;margin:0 12px 25px;text-decoration:none;color:inherit}
 #still-archive a span{display:block;margin-bottom:12px;padding-top:65%;border:1px solid #c5ab7b;border-radius:6px;background-size:cover;background-position:center}
-</style><section id="still-archive"><h1>History Capsules</h1><p><a href="screen.html">大屏版 · Touch edition ↗</a><br>Open an illustration below. For interactive exhibits, use a current browser with JavaScript enabled.</p><a href="covers-music.jpg"><span style="background-image:url(covers-music.jpg)"></span>RIOT FM</a><a href="covers-garden.jpg"><span style="background-image:url(covers-garden.jpg)"></span>Bloom Atlas</a><a href="covers-map.jpg"><span style="background-image:url(covers-map.jpg)"></span>Creative Journey Map</a><a href="rooms-war-poster01.jpg"><span style="background-image:url(rooms-war-poster01.jpg)"></span>War Posters</a><a href="rooms-japan-before-07.jpg"><span style="background-image:url(rooms-japan-before-07.jpg)"></span>Japan in Focus</a></section></body>
+</style><section id="still-archive"><h1>History Capsules</h1><p>Choose a work to open it directly.</p><a href="rooms-music.html"><span style="background-image:url(covers-music.jpg)"></span>RIOT FM</a><a href="rooms-garden.html"><span style="background-image:url(covers-garden.jpg)"></span>Bloom Atlas</a><a href="map-lite.html"><span style="background-image:url(covers-map.jpg)"></span>Creative Journey Map</a><a href="rooms-prints.html?kind=war"><span style="background-image:url(rooms-war-poster01.jpg)"></span>War Posters</a><a href="rooms-prints.html?kind=japan"><span style="background-image:url(rooms-japan-before-07.jpg)"></span>Japan in Focus</a></section></body>
 </html>

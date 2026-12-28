@@ -102,7 +102,9 @@ iframe{width:100%;height:100%;display:block;border:0}
   var motion = !!(w.CAPSULE_MOTION || /(?:^|[?&])motion=1(?:&|$)/.test(w.location.search) ||
     !(md && md.getUserMedia && w.Worker && w.createImageBitmap && w.OffscreenCanvas && w.DecompressionStream && w.WebAssembly));
   var mode = 'off', session = 0, stream, vid, blob, poll, deadline, messageTimer;
-  var W = 80, H = 60, N = W * H, last = new Uint8Array(N), delta = new Int16Array(N);
+  var W = 96, H = 72, N = W * H, last = new Uint8Array(N), delta = new Int16Array(N);
+  var bins = new Uint16Array(511), cells = new Uint32Array(16 * 12), intensity = new Uint8Array(N);
+  var lastTuning, trackedPhase, lastInput = 0;
   var first = true, samples = [], point = null, pause = 0, owner, seen = false;
   function tr(en, zh) { return /^zh/i.test(d.documentElement.lang || '') ? zh : en; }
   function id(key, doc) { return (doc || d).getElementById(key); }
@@ -182,7 +184,11 @@ iframe{width:100%;height:100%;display:block;border:0}
     var f = frame(), doc = child(f), next = dir > 0;
     if (!room()) {
       var phase = d.body.getAttribute('data-phase');
-      if (!phase || /^(idle|sealed|record)$/.test(phase)) click(id('action'));
+      if (!phase || /^(idle|sealed|record)$/.test(phase)) {
+        if (w.HistoryCapsules && typeof w.HistoryCapsules.command === 'function') {
+          w.HistoryCapsules.command('next', 'motion');
+        } else click(id('action'));
+      }
     } else if (doc) {
       switch (room()) {
         case 'map':
@@ -201,46 +207,135 @@ iframe{width:100%;height:100%;display:block;border:0}
     var draw = f.contentWindow.capsuleMotionPoint;
     if (typeof draw === 'function') draw(p ? p.x : 0, p ? p.y : 0, !!p);
   }
+  function feedback(p, signal) {
+    if (typeof w.motionFeedback === 'function') {
+      if (p) w.motionFeedback(p.x, p.y, signal);
+      else w.motionFeedback(null, null);
+    }
+  }
   function clearPoint() {
-    if (point) aim(null);
+    if (point) { aim(null); feedback(null); }
     point = null; samples = []; mark(false);
   }
-  // Compensate for auto-exposure before weighting the moving pixels.
-  function detect(rgba) {
-    var i, j, l, sum = 0, x = 0, y = 0, n = 0, weight = 0, diff;
+  function sensitivity() {
+    var level = typeof w.gestureLevel === 'function' ? Number(w.gestureLevel()) : 1;
+    return level === 0 || level === 2 ? level : 1;
+  }
+  // The median brightness shift removes exposure changes. Estimate noise from
+  // the middle half of the frame, so a moving hand can't raise its own cutoff.
+  function detect(rgba, level) {
+    var i, j, l, x, y, n = 0, weight = 0, diff, median, noise, threshold;
+    for (i = 0; i < bins.length; ++i) bins[i] = 0;
     for (i = 0, j = 0; i < N; ++i, j += 4) {
       l = (rgba[j] + 2 * rgba[j + 1] + rgba[j + 2]) >> 2;
-      sum += delta[i] = l - last[i]; last[i] = l;
+      delta[i] = l - last[i]; ++bins[255 + delta[i]]; last[i] = l;
     }
     if (first) { first = false; return null; }
-    sum /= N;
-    for (i = 0; i < N; ++i) {
-      diff = Math.abs(delta[i] - sum) - 21;
-      if (diff <= 0) continue;
-      ++n; diff = Math.min(80, diff);
-      x += (i % W) * diff; y += Math.floor(i / W) * diff; weight += diff;
+    for (median = 0; median < 510; ++median) {
+      n += bins[median]; if (n >= N / 2) break;
     }
-    if (n < 17 || n > N * 0.34 || weight < 410) return null;
-    return {x: 1 - x / (weight * (W - 1)), y: y / (weight * (H - 1))};
+    n = bins[median];
+    for (noise = 0; n < N / 2 && noise < 22;) {
+      ++noise;
+      n += (bins[median - noise] || 0) + (bins[median + noise] || 0);
+    }
+    threshold = Math.max([14, 9, 6][level], noise * 4 + 2);
+    median -= 255; n = 0;
+    for (i = 0; i < N; ++i) {
+      diff = Math.abs(delta[i] - median) - threshold;
+      intensity[i] = diff > 0 ? Math.min(58, diff + 4) : 0;
+      if (diff > 0) ++n;
+    }
+    // Ignore sudden whole-scene changes and isolated sensor noise.
+    if (n < 4 || n > N * 0.29) return null;
+    for (i = 0; i < cells.length; ++i) cells[i] = 0;
+    for (y = 1; y < H - 1; ++y) {
+      for (x = 1, i = y * W + 1; x < W - 1; ++x, ++i) {
+        if (!intensity[i]) continue;
+        if (!intensity[i-1] && !intensity[i+1] && !intensity[i-W] && !intensity[i+W]) continue;
+        cells[Math.floor(y / 6) * 16 + Math.floor(x / 6)] += intensity[i];
+      }
+    }
+    // Prefer a coherent moving region close to the preceding estimate instead
+    // of averaging every moving person in the room into one wandering point.
+    var peak = 0, cx = 0, cy = 0, score, dx, dy;
+    for (j = 0; j < cells.length; ++j) {
+      if (!cells[j]) continue;
+      x = (j % 16) * 6 + 3; y = Math.floor(j / 16) * 6 + 3;
+      score = cells[j];
+      if (point) {
+        dx = x / W - (1 - point.x); dy = y / H - point.y;
+        score /= 1 + 12 * (dx * dx + dy * dy);
+      }
+      if (score > peak) { peak = score; cx = x; cy = y; }
+    }
+    if (!peak) return null;
+    var sx = 0, sy = 0;
+    n = 0;
+    for (y = Math.max(1, cy - 12); y < Math.min(H - 1, cy + 12); ++y) {
+      for (x = Math.max(1, cx - 15); x < Math.min(W - 1, cx + 15); ++x) {
+        i = y * W + x; diff = intensity[i];
+        if (!diff || (!intensity[i-1] && !intensity[i+1] && !intensity[i-W] && !intensity[i+W])) continue;
+        sx += x * diff; sy += y * diff; weight += diff; ++n;
+      }
+    }
+    if (n < [12, 7, 4][level] || weight < [180, 76, 36][level]) return null;
+    return {x:1 - sx / (weight * (W - 1)), y:sy / (weight * (H - 1))};
+  }
+  // Require several consistent horizontal steps. A single jump between two
+  // people, a trembling hand and an up/down motion should never turn a page.
+  function direction(level) {
+    if (samples.length < 3) return 0;
+    var end = samples.length - 1, p = samples[end], i, q, dx, dy, step;
+    var travel = 0, biggest = 0, low = p.y, high = p.y;
+    var painting = /^(japan|war)$/.test(room());
+    var reach = (painting ? [0.21,0.155,0.125] : [0.18,0.123,0.085])[level];
+    for (i = end - 1; i >= 0; --i) {
+      q = samples[i]; step = Math.abs(samples[i+1].x - q.x);
+      travel += step; biggest = Math.max(biggest, step);
+      low = Math.min(low, q.y); high = Math.max(high, q.y);
+      if (end - i < 2 || p.t - q.t < 82) continue;
+      dx = p.x - q.x; dy = high - low;
+      if (painting && Math.abs(dx) < (p.t-q.t)*[.00061,.00052,.00047][level]) continue;
+      if (Math.abs(dx) >= reach && Math.abs(dx) > dy * 1.35 &&
+          Math.abs(dx) >= travel * 0.78 && biggest < 0.84 * Math.abs(dx)) return dx;
+    }
+    return 0;
   }
   function sample(rgba, now) {
-    var f = frame(), doc = child(f);
-    if (owner !== doc) { clearPoint(); owner = doc; first = true; pause = now + 350; }
-    var p = detect(rgba);
-    if ((id('diagnosis')&&!id('diagnosis').hidden)||d.querySelector('dialog[open]') || (doc && doc.querySelector('dialog[open]'))) { clearPoint(); return; }
-    if (point && now - point.t > 300) clearPoint();
+    var f = frame(), doc = child(f), phase = d.body.getAttribute('data-phase');
+    var adjusting=!!(w.tuning&&w.tuning());
+    if (owner !== doc || now - lastInput > 450 || lastTuning!==adjusting) {
+      lastTuning=adjusting;
+      clearPoint(); owner = doc; first = true; pause = now + (adjusting ? 100 : 650);
+    }
+    lastInput = now;
+    if (trackedPhase !== phase) {
+      clearPoint(); trackedPhase = phase;
+      if (phase === 'sealed') pause = now;
+    }
+    var level = sensitivity();
+    if (point && now - point.t > 240) clearPoint();
+    var p = detect(rgba, level);
+    if (d.querySelector('dialog[open]') || (doc && doc.querySelector('dialog[open]')) ||
+        phase === 'spinning') { clearPoint(); return; }
     if (!p) return;
+    if (point && (Math.abs(p.x - point.x) > 0.27 || Math.abs(p.y - point.y) > 0.30)) clearPoint();
     p.t = now; mark(true);
-    if (point) { p.x = p.x * 0.72 + point.x * 0.28; p.y = p.y * 0.72 + point.y * 0.28; }
-    point = p;
-    if (now < pause) return;
-    aim(p);
-    while (samples.length && now - samples[0].t > 800) samples.shift();
-    samples.push(p);
-    if (samples.length < 3) return;
-    var a = samples[0], dx = p.x - a.x, dy = p.y - a.y;
-    if (Math.abs(dx) > 0.23 && Math.abs(dx) > 1.45 * Math.abs(dy) && now - a.t >= 125) {
-      clearPoint(); pause = now + 1250; swipe(dx);
+    // Test raw positions before smoothing: a jump smoothed over three frames
+    // could otherwise look like a valid directional swipe.
+    if (now >= pause) {
+      while (samples.length && now - samples[0].t > 680) samples.shift();
+      samples.push(p);
+    }
+    var dx = direction(level);
+    point = point ? {x:p.x * 0.65 + point.x * 0.35, y:p.y * 0.65 + point.y * 0.35, t:now} : p;
+    if (dx) {
+      feedback(point, dx > 0 ? 'next' : 'prev');
+      aim(null); samples = []; pause = now + [820, 625, 490][level]; if((!w.tuning||!w.tuning())&&(!id('diagnosis')||id('diagnosis').hidden))swipe(dx);
+    } else {
+      feedback(point);
+      if (now >= pause&&(!w.tuning||!w.tuning())&&(!id('diagnosis')||id('diagnosis').hidden)) aim(point);
     }
   }
   function release(s) {
@@ -262,7 +357,10 @@ iframe{width:100%;height:100%;display:block;border:0}
     }
     if (blob) { (w.URL || w.webkitURL).revokeObjectURL(blob); blob = null; }
     mode = 'off'; first = true; owner = null; clearPoint();
-    for (var i = 0; i < N; ++i) last[i] = delta[i] = 0;
+    var i;
+    for (i = 0; i < N; ++i) last[i] = delta[i] = intensity[i] = 0;
+    for (i = 0; i < cells.length; ++i) cells[i] = 0;
+    for (i = 0; i < bins.length; ++i) bins[i] = 0;
     refresh(); notice('');
   }
   function reason(name) {
@@ -301,7 +399,7 @@ iframe{width:100%;height:100%;display:block;border:0}
       try {
         var track = s.getVideoTracks && s.getVideoTracks()[0];
         if (track) track.onended = function () { fail({name:'NotReadableError'}); };
-        var cv = d.createElement('canvas'), ctx, lastTime = -1, lastFrame = Date.now();
+        var cv = d.createElement('canvas'), ctx, lastZoom, lastTime = -1, lastFrame = Date.now();
         cv.width = W; cv.height = H; ctx = cv.getContext('2d');
         vid = d.createElement('video'); vid.muted = true; vid.playsInline = true;
         vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
@@ -320,7 +418,10 @@ iframe{width:100%;height:100%;display:block;border:0}
           if (vid.readyState < 2 || !vid.videoWidth || vid.currentTime === lastTime) return;
           lastTime = vid.currentTime; lastFrame = now;
           try {
-            ctx.drawImage(vid, 0, 0, W, H);
+            var zoom=w.gestureZoom?w.gestureZoom():1;
+            if(lastZoom!==zoom){clearPoint();first=true;lastZoom=zoom}
+            var cw=vid.videoWidth/zoom,ch=vid.videoHeight/zoom;
+            ctx.drawImage(vid,(vid.videoWidth-cw)/2,(vid.videoHeight-ch)/2,cw,ch,0,0,W,H);
             var data = ctx.getImageData(0, 0, W, H).data;
             if (mode !== 'ready') {
               w.clearTimeout(deadline); mode = 'ready'; pause = now + 350; refresh();
@@ -328,7 +429,7 @@ iframe{width:100%;height:100%;display:block;border:0}
             }
             sample(data, now);
           } catch (err) { fail(err); }
-        }, 83);
+        }, 64);
       } catch (err) { fail(err); }
     }
     mode = 'permission'; refresh(); notice(tr('Allow camera access. Tap again to cancel.', '请允许相机权限。再次点击可取消。'));
@@ -365,11 +466,12 @@ iframe{width:100%;height:100%;display:block;border:0}
     // Let the original tracker release its camera before taking over any controls.
     w.setTimeout(function () {
       motion = true; attach(frame()); refresh();
+      if(hadStream&&!d.hidden){start();return}
       notice(tr('Hand tracking unavailable. Tap Motion to try simple waves instead.', '完整手势识别不可用。点“挥手”可尝试简易模式。'));
     }, 0);
     return true;
   }
-  w.CapsuleCamera = {active:function () { return motion; }, toggle:toggle, stop:stop,
+  w.CapsuleCamera = {select:function(value){motion=value;if(motion)attach(frame())},active:function () { return motion; }, toggle:toggle, stop:stop,
     attach:attach, refresh:refresh, nativeError:nativeError};
   d.addEventListener('click', intercept, true);
   d.addEventListener('load', function (event) {
