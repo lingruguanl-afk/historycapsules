@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN" translate="no">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1330">
+<title>History Capsules · 大屏版</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:#08112b;color:#fcf0d5;font:16px/1.5 "PingFang SC","Microsoft YaHei",Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+a:focus,button:focus{outline:2px solid #f2cd8c;outline-offset:3px}
+button,.pill{font:inherit;color:inherit;background:transparent;border:1px solid #786947;border-radius:28px;min-height:46px;padding:8px 18px;white-space:nowrap;display:inline-flex;justify-content:center;align-items:center}
+button:hover,.pill:hover{background:#29344e;border-color:#f8d697}
+#home{padding:4vh 4vw 5vh;background:radial-gradient(ellipse at 48% 35%,#233864,transparent 73%),#071128;min-height:100vh;display:flex;flex-direction:column;justify-content:space-between}
+.top,.group,.ribbon,footer{display:flex;justify-content:space-between;align-items:center}
+.group>*+*{margin-left:12px}
+.mark,.eyebrow,.plate{font:14px/1.2 Georgia,serif;letter-spacing:.18em;color:#e7bf7f}
+.mark{white-space:nowrap}.mark b{margin-right:10px;font-size:22px}
+h1,h2,p{margin:0}
+.intro{text-align:center;margin:3vh 0 4vh}
+h1{font:normal 6.1vw/1.08 Georgia,"Times New Roman",serif;letter-spacing:-.05em;margin:9px auto 15px}
+.intro p,footer,#work-hint{color:#c4cfe6}
+#works{display:flex;flex-wrap:wrap;justify-content:space-between}
+.card{background:#101c39;border:1px solid #595445;display:block;position:relative;width:18.85%;border-radius:8px;overflow:hidden}
+.card:hover,.card:focus{border-color:#ecc893;background:#1c2c50}
+.art{display:block;height:27vh;max-height:20vw;min-height:128px;background:#17264d center/cover no-repeat}
+.plate{display:block;font:13px/1.1 Georgia,serif;letter-spacing:.1em;padding:1.15vw 1.1vw 0}
+h2{font:normal 1.74vw/1.06 Georgia,"Times New Roman",serif;letter-spacing:-.025em;margin:.55vw 1.1vw 1.2vw}
+.sub{display:block;color:#e9dabe;margin-top:.65em;font:15px/1.3 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.06em}
+footer{margin-top:5vh;border-top:1px solid #445171;padding-top:16px;font-size:15px}
+#action{color:#171e35;background:#f2d299;border-color:#f2d299}
+#viewer{position:fixed;z-index:5;top:0;left:0;right:0;bottom:0;background:#08112b}
+.ribbon{height:64px;padding:0 1.6vw;border-bottom:1px solid #595445}
+.ribbon strong{font:normal 22px/1.1 Georgia,serif;white-space:nowrap}
+#work-hint{margin:0 14px;font-size:14px}
+#frame-mount,#arrival{position:absolute;top:64px;left:0;right:0;bottom:0}
+iframe{width:100%;height:100%;display:block;border:0}
+#arrival{text-align:center;padding:19vh 16px 0;background:#08112b;font-size:20px}
+#arrival p{margin-bottom:18px}
+#camera-notice{position:fixed;z-index:10;top:76px;left:50%;transform:translateX(-50%);background:#071327;color:#fff4da;padding:15px 23px;border:1px solid #c19956;border-radius:9px;box-shadow:0 8px 24px #030920;max-width:90%;width:640px;pointer-events:none;text-align:center;font-size:18px}
+.cam i{width:9px;height:9px;margin-right:9px;border-radius:50%;background:#b5c1d1}
+.cam[data-state=ready] i{background:#77e8af}
+.cam[data-state=error] i{background:#ff958a}
+.cam[data-state=loading] i,.cam[data-state=permission] i{background:#e7bf7f}
+.cam.hand-seen{border-color:#77e8af}
+#diagnosis{position:fixed;z-index:12;top:0;right:0;bottom:0;left:0;background:rgba(3,9,28,.88);display:flex;align-items:center;justify-content:center}
+#diagnosis article{background:#132142;border:1px solid #b69764;margin:14px;padding:28px;border-radius:12px;max-width:590px;max-height:94vh;overflow:auto}
+#diagnosis p{margin:12px 0 18px;color:#dae2f3}
+#diagnosis h2{font-weight:normal;margin:0;font-size:24px}
+#preview{max-height:27vh;max-width:100%;display:block;margin:12px auto;border-radius:6px;transform:scaleX(-1)}
+#device{max-width:100%;display:block;margin-top:10px;font:inherit;padding:6px}
+#start-test{background:#f2d299;color:#08112b}
+#result{color:#fcda9d}
+@media(min-width:1800px){body,.sub,footer,#work-hint,.mark,.plate{font-size:1.08vw}.ribbon strong{font-size:1.48vw}.ribbon button{font-size:20px}.cam,.pill,#action{padding:10px 26px}#camera-notice{font-size:24px;width:820px}}
+@media(max-width:1100px){#work-hint{display:none}.mark{font-size:12px}h2{font-size:20px}#home{padding:3vh 3vw}.sub{font-size:14px}}
+@media(max-width:800px),(orientation:portrait){.mark span{display:none}.mark b{font-size:24px}.card{width:48.4%;margin-bottom:14px}.art{height:29vw;max-height:none;min-height:100px}.plate{padding:14px 12px 0}h2{margin:8px 12px 15px;font-size:22px}h1{font-size:9vw}.intro p,footer{font-size:14px}footer{margin-top:10px}.group>*+*{margin-left:7px}.pill,button{padding:7px 12px;min-height:43px}.ribbon strong{font-size:17px}.ribbon{height:57px}#arrival,#frame-mount{top:57px}#home{padding:18px 4vw}footer p{margin-right:10px}}
+@media(max-width:620px){.ribbon strong,.mark span{display:none}.ribbon{padding:0 10px}#help{padding:7px 10px}.top{font-size:14px}.mark b{margin:0}.intro p{font-size:13px}.group>*+*{margin-left:5px}#camera-notice{font-size:15px}h2{font-size:20px}.top button,.pill{padding:7px 10px}}
+@media(max-width:360px){.mark{display:none}.top{justify-content:center}.ribbon button{font-size:14px}}
+</style>
+</head>
+<body>
+<main id="home">
+  <div class="top">
+    <div class="mark"><b>✧</b><span>THE TIME ARCHIVE</span></div>
+    <div class="group"><button id="help">相机检测</button><button class="cam" id="hands"><i></i><span class="hand-label">挥手</span></button><a class="pill" href="./?full=1">完整版 ↗</a></div>
+  </div>
+  <div>
+    <div class="intro"><div class="eyebrow">大屏版　 /　 05 WORKS</div><h1>History Capsules</h1><p>轻触封面进入作品。开启「挥手」后，可在镜头前左右挥手。</p></div>
+    <nav id="works" aria-label="互动作品">
+      <a class="card" href="#music"><span class="art" style="background-image:url(covers-music.jpg)"></span><span class="plate">Nº 01　/　05</span><h2>RIOT FM<span class="sub">音乐可视化　↗</span></h2></a><a class="card" href="#garden"><span class="art" style="background-image:url(covers-garden.jpg)"></span><span class="plate">Nº 02　/　05</span><h2>Bloom Atlas<span class="sub">花园与牧场　↗</span></h2></a><a class="card" href="#map"><span class="art" style="background-image:url(covers-map.jpg)"></span><span class="plate">Nº 03　/　05</span><h2>Creative Journey Map<span class="sub">创作启蒙地图　↗</span></h2></a><a class="card" href="#war"><span class="art" style="background-image:url(rooms-war-poster01.jpg)"></span><span class="plate">Nº 04　/　05</span><h2>War Posters<span class="sub">战争海报　↗</span></h2></a><a class="card" href="#japan"><span class="art" style="background-image:url(rooms-japan-before-07.jpg)"></span><span class="plate">Nº 05　/　05</span><h2>Japan in Focus<span class="sub">光影日本　↗</span></h2></a>
+    </nav>
+  </div>
+  <footer><p id="hint">触屏可直接使用。摄像头画面只在本机处理。</p><button id="action">随机抽取　✧</button></footer>
+</main>
+<section id="viewer" hidden>
+  <nav class="ribbon">
+    <div class="group"><button id="back">← 作品</button><strong id="work-title"></strong></div><span id="work-hint"></span>
+    <div class="group"><button class="cam" id="viewer-hands"><i></i><span class="hand-label">挥手</span></button><button id="next">下一件 →</button></div>
+  </nav>
+  <div id="frame-mount"></div>
+  <div id="arrival" role="status" hidden><p id="msg"></p><button id="retry">重新加载</button> <a class="pill" id="direct">单独打开 ↗</a></div>
+</section>
+<div id="camera-notice" hidden role="status"></div>
+<div id="diagnosis" hidden role="dialog" aria-labelledby="diag-title" aria-modal="true">
+  <article><h2 id="diag-title">相机检测</h2>
+  <p>允许使用相机后，可在这里检查画面。返回作品后左右挥手，每次停顿一秒。此模式识别移动，不识别捏合或手指姿势。</p>
+  <strong id="result" role="status"></strong>
+  <video id="preview" hidden playsinline muted autoplay></video>
+  <select id="device" hidden aria-label="选择摄像头"></select>
+  <p>如未获得权限，请在希沃系统的应用权限和浏览器的网站设置里允许使用摄像头。若系统相机也看不到画面，请检查摄像头连接或隐私挡板。测试后请关闭相机应用。</p>
+  <button id="start-test">测试摄像头</button> <button id="dismiss">返回作品</button></article>
+</div>
+<script>window.CAPSULE_MOTION=true;</script>
+<script>/* A user-initiated, on-device motion fallback for browsers without the hand tracker.
+   Only frame-to-frame brightness changes are used. No upload or recording. */
+(function (w, d, nav) {
+  'use strict';
+  var md = nav.mediaDevices, legacy = nav.getUserMedia || nav.webkitGetUserMedia || nav.mozGetUserMedia;
+  var motion = !!(w.CAPSULE_MOTION || /(?:^|[?&])motion=1(?:&|$)/.test(w.location.search) ||
+    !(md && md.getUserMedia && w.Worker && w.createImageBitmap && w.OffscreenCanvas && w.DecompressionStream && w.WebAssembly));
+  var mode = 'off', session = 0, stream, vid, blob, poll, deadline, messageTimer;
+  var W = 80, H = 60, N = W * H, last = new Uint8Array(N), delta = new Int16Array(N);
+  var first = true, samples = [], point = null, pause = 0, owner, seen = false;
+  function tr(en, zh) { return /^zh/i.test(d.documentElement.lang || '') ? zh : en; }
+  function id(key, doc) { return (doc || d).getElementById(key); }
+  function frame() {
+    var mount = id('frame-mount');
+    return mount && (mount.tagName === 'IFRAME' ? mount : mount.querySelector('iframe'));
+  }
+  function child(f) { try { return f && f.contentDocument; } catch (e) { return null; } }
+  function room() {
+    var v = id('viewer');
+    if (v && v.hidden) return '';
+    return (v && v.getAttribute('data-id')) || w.location.hash.slice(1).split(/[?&/]/)[0];
+  }
+  function help() {
+    switch (room()) {
+      case 'war': return tr('Move slowly to paint. Wave across the camera to change posters.', '慢移涂抹，左右挥手换海报。');
+      case 'japan': return tr('Move to aim the light. Wave across the camera to change prints.', '移动控制光斑，左右挥手换图。');
+      case 'map': return tr('Wave right to advance or left to go back.', '向右挥手前进，向左挥手返回。');
+      case 'garden': return tr('Wave right for butterflies or left for rain.', '向右挥手放蝴蝶，向左挥手下雨。');
+      case 'music': return tr('Wave left or right to switch scenes.', '左右挥手切换场景。');
+      default: return tr('Wave left or right, then pause before the next gesture.', '左右挥手操作，停一下再挥手。');
+    }
+  }
+  function notice(text) {
+    var box = id('camera-notice');
+    if (!box && d.body) {
+      box = d.createElement('div'); box.id = 'camera-notice'; box.setAttribute('role', 'status');
+      box.style.cssText = 'position:fixed;z-index:10000;bottom:12%;left:10%;width:80%;text-align:center;background:#142039;color:white;padding:10px;pointer-events:none';
+      d.body.appendChild(box);
+    }
+    if (!box) return;
+    w.clearTimeout(messageTimer);
+    box.textContent = text; box.hidden = !text;
+    if (text) messageTimer = w.setTimeout(function () { box.hidden = true; }, 8500);
+  }
+  function running() { return mode === 'ready' || mode === 'permission' || mode === 'loading'; }
+  function paint(button, nested) {
+    if (!button) return;
+    var label = running() ? tr('Stop camera', '关闭摄像头') : tr('Motion', '挥手');
+    var title = running() ? label : tr('Enable camera for simple motion gestures', '开启摄像头，使用简易挥手手势');
+    button.setAttribute('data-state', mode);
+    button.setAttribute('aria-pressed', String(running()));
+    button.setAttribute('aria-label', title);
+    button.title = title;
+    var text = button.querySelector(nested ? 'span' : '.hand-label');
+    if (text) text.textContent = label;
+    if (button.classList) {
+      if (seen) button.classList.add('hand-seen');
+      else button.classList.remove('hand-seen');
+    }
+  }
+  function refresh() {
+    if (!motion || !d.body) return;
+    d.body.setAttribute('data-gestures', mode);
+    if(w.onMotionState)w.onMotionState(mode,stream);paint(id('hands')); paint(id('viewer-hands'));
+    var doc = child(frame()), on = mode === 'ready', title = help();
+    var hint = id('hint'), invite = id('invite-text'), work = id('work-hint');
+    if (hint && d.body.getAttribute('data-phase') === 'idle') hint.textContent = on ?
+      tr('Tap or wave across the camera to draw a capsule', '点击或左右挥手抽取扭蛋') :
+      tr('Draw a capsule, then tap it to enter', '抽出扭蛋后，点击球体进入作品');
+    if (invite) invite.textContent = on ? tr('Tap or wave to enter', '点击或挥手进入') : tr('Tap the capsule to enter', '点击扭蛋进入作品');
+    if (room() && work) {
+      if (work.textContent !== work._motionHelp) work._beforeMotion = work.textContent;
+      if (on) work.textContent = work._motionHelp = title;
+      else if (work._beforeMotion != null) work.textContent = work._beforeMotion;
+    }
+    if (!doc) return;
+    paint(id('gesture', doc), true); paint(id('vision', doc), true); paint(id('hand-toggle', doc), true);
+    if (id('gesture', doc) && id('hint', doc)) id('hint', doc).textContent = title;
+  }
+  function mark(value) {
+    if (seen === value) return;
+    seen = value; refresh();
+  }
+  function click(el) { if (el && !el.disabled && !el.hidden) el.click(); }
+  function swipe(dir) {
+    var f = frame(), doc = child(f), next = dir > 0;
+    if (!room()) {
+      var phase = d.body.getAttribute('data-phase');
+      if (!phase || /^(idle|sealed|record)$/.test(phase)) click(id('action'));
+    } else if (doc) {
+      switch (room()) {
+        case 'map':
+          if (typeof f.contentWindow.mapMove === 'function') f.contentWindow.mapMove(next ? 'next' : 'prev');
+          else click(id(next ? 'next' : 'back', doc));
+          break;
+        case 'japan': case 'war': click(id(next ? 'next' : 'prev', doc)); break;
+        case 'music': click(doc.querySelector(next ? '[data-scene="city"]' : '[data-scene="sphere"]')); break;
+        case 'garden': click(id(next ? 'release' : 'water', doc)); break;
+      }
+    }
+  }
+  function aim(p) {
+    var f = frame();
+    if (!f || !child(f) || !/^(japan|war)$/.test(room())) return;
+    var draw = f.contentWindow.capsuleMotionPoint;
+    if (typeof draw === 'function') draw(p ? p.x : 0, p ? p.y : 0, !!p);
+  }
+  function clearPoint() {
+    if (point) aim(null);
+    point = null; samples = []; mark(false);
+  }
+  // Compensate for auto-exposure before weighting the moving pixels.
+  function detect(rgba) {
+    var i, j, l, sum = 0, x = 0, y = 0, n = 0, weight = 0, diff;
+    for (i = 0, j = 0; i < N; ++i, j += 4) {
+      l = (rgba[j] + 2 * rgba[j + 1] + rgba[j + 2]) >> 2;
+      sum += delta[i] = l - last[i]; last[i] = l;
+    }
+    if (first) { first = false; return null; }
+    sum /= N;
+    for (i = 0; i < N; ++i) {
+      diff = Math.abs(delta[i] - sum) - 21;
+      if (diff <= 0) continue;
+      ++n; diff = Math.min(80, diff);
+      x += (i % W) * diff; y += Math.floor(i / W) * diff; weight += diff;
+    }
+    if (n < 17 || n > N * 0.34 || weight < 410) return null;
+    return {x: 1 - x / (weight * (W - 1)), y: y / (weight * (H - 1))};
+  }
+  function sample(rgba, now) {
+    var f = frame(), doc = child(f);
+    if (owner !== doc) { clearPoint(); owner = doc; first = true; pause = now + 350; }
+    var p = detect(rgba);
+    if ((id('diagnosis')&&!id('diagnosis').hidden)||d.querySelector('dialog[open]') || (doc && doc.querySelector('dialog[open]'))) { clearPoint(); return; }
+    if (point && now - point.t > 300) clearPoint();
+    if (!p) return;
+    p.t = now; mark(true);
+    if (point) { p.x = p.x * 0.72 + point.x * 0.28; p.y = p.y * 0.72 + point.y * 0.28; }
+    point = p;
+    if (now < pause) return;
+    aim(p);
+    while (samples.length && now - samples[0].t > 800) samples.shift();
+    samples.push(p);
+    if (samples.length < 3) return;
+    var a = samples[0], dx = p.x - a.x, dy = p.y - a.y;
+    if (Math.abs(dx) > 0.23 && Math.abs(dx) > 1.45 * Math.abs(dy) && now - a.t >= 125) {
+      clearPoint(); pause = now + 1250; swipe(dx);
+    }
+  }
+  function release(s) {
+    if (!s) return;
+    if (s.getTracks) {
+      var tracks = s.getTracks();
+      for (var i = 0; i < tracks.length; ++i) tracks[i].stop();
+    } else if (s.stop) s.stop();
+  }
+  function stop() {
+    ++session; w.clearInterval(poll); w.clearTimeout(deadline);
+    release(stream); stream = null;
+    if (vid) {
+      vid.onerror = null; vid.pause();
+      if ('srcObject' in vid) vid.srcObject = null;
+      vid.removeAttribute('src');
+      if (vid.parentNode) vid.parentNode.removeChild(vid);
+      vid = null;
+    }
+    if (blob) { (w.URL || w.webkitURL).revokeObjectURL(blob); blob = null; }
+    mode = 'off'; first = true; owner = null; clearPoint();
+    for (var i = 0; i < N; ++i) last[i] = delta[i] = 0;
+    refresh(); notice('');
+  }
+  function reason(name) {
+    switch (name) {
+      case 'NotAllowedError': case 'PermissionDeniedError': case 'SecurityError':
+        return tr('Allow camera access in the device and site settings, then tap Motion again. Touch also works.', '请在系统和网站设置中允许相机权限，再点“挥手”重试。也可以直接触屏。');
+      case 'NotFoundError': case 'DevicesNotFoundError':
+        return tr('No camera found. Connect a camera to the device running this browser, then retry.', '未检测到摄像头。请把摄像头连接到运行浏览器的设备后重试。');
+      case 'NotReadableError': case 'TrackStartError': case 'AbortError':
+        return tr('Camera busy or disconnected. Close other camera apps, check the connection and retry.', '摄像头被占用或连接中断。关闭其他相机应用，检查连接后重试。');
+      case 'Insecure':
+        return tr('Open the HTTPS website to use the camera.', '请通过 HTTPS 网址打开网页以使用摄像头。');
+      case 'Unsupported':
+        return tr('This browser has no camera access. Use touch, or open the site in Chrome or Edge on a computer with a camera.', '当前浏览器不提供相机接口。请使用触屏，或在带摄像头的电脑上用 Chrome 或 Edge 打开。');
+      case 'Timeout':
+        return tr('No camera response. Check camera permissions for this browser, then tap Motion to retry.', '摄像头没有响应。请检查浏览器的相机权限，再点“挥手”重试。');
+      default:
+        return tr('No camera image. Try Chrome or Edge on a computer with a camera, or use touch.', '没有收到相机画面。请在带摄像头的电脑上用 Chrome 或 Edge 打开，或使用触屏。');
+    }
+  }
+  function start() {
+    if (d.hidden) return;
+    var task = ++session;
+    function fail(err) {
+      if (session !== task) return;
+      stop(); mode = 'error'; w.motionInput=''; notice(reason(err && err.name)); refresh();
+    }
+    if (w.isSecureContext === false) return fail({name:'Insecure'});
+    if (!(md && md.getUserMedia) && !legacy) return fail({name:'Unsupported'});
+    function got(s) {
+      if (task !== session || d.hidden) { release(s); return; }
+      stream = s; mode = 'loading'; refresh();
+      w.clearTimeout(deadline);
+      notice(tr('Starting camera…', '正在开启摄像头…'));
+      deadline = w.setTimeout(function () { fail({name:'VideoError'}); }, 12000);
+      try {
+        var track = s.getVideoTracks && s.getVideoTracks()[0];
+        if (track) track.onended = function () { fail({name:'NotReadableError'}); };
+        var cv = d.createElement('canvas'), ctx, lastTime = -1, lastFrame = Date.now();
+        cv.width = W; cv.height = H; ctx = cv.getContext('2d');
+        vid = d.createElement('video'); vid.muted = true; vid.playsInline = true;
+        vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
+        vid.setAttribute('aria-hidden', 'true');
+        vid.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
+        d.body.appendChild(vid);
+        vid.onerror = function () { fail({name:'VideoError'}); };
+        if ('srcObject' in vid) vid.srcObject = s;
+        else vid.src = blob = (w.URL || w.webkitURL).createObjectURL(s);
+        var play = vid.play();
+        if (play && play.then) play.then(null, function () { fail({name:'VideoError'}); });
+        poll = w.setInterval(function () {
+          if (task !== session) return;
+          var now = Date.now();
+          if (now - lastFrame > 12000) return fail({name:'VideoError'});
+          if (vid.readyState < 2 || !vid.videoWidth || vid.currentTime === lastTime) return;
+          lastTime = vid.currentTime; lastFrame = now;
+          try {
+            ctx.drawImage(vid, 0, 0, W, H);
+            var data = ctx.getImageData(0, 0, W, H).data;
+            if (mode !== 'ready') {
+              w.clearTimeout(deadline); mode = 'ready'; pause = now + 350; refresh();
+              notice(tr('Motion on. ', '已开启挥手模式。') + help());
+            }
+            sample(data, now);
+          } catch (err) { fail(err); }
+        }, 83);
+      } catch (err) { fail(err); }
+    }
+    mode = 'permission'; refresh(); notice(tr('Allow camera access. Tap again to cancel.', '请允许相机权限。再次点击可取消。'));
+    deadline = w.setTimeout(function () { fail({name:'Timeout'}); }, 35000);
+    var opts = {audio:false, video:w.motionInput?{deviceId:{exact:w.motionInput}}:true};
+    try {
+      if (md && md.getUserMedia) md.getUserMedia(opts).then(got, fail);
+      else legacy.call(nav, opts, got, fail);
+    } catch (err) { fail(err); }
+  }
+  function toggle() {
+    if (!motion) { click(id(room() ? 'viewer-hands' : 'hands')); return; }
+    if (running()) stop(); else start();
+  }
+  function intercept(event) {
+    if (!motion) return;
+    var node = event.target;
+    while (node) {
+      if (/^(hands|viewer-hands|gesture|vision|hand-toggle)$/.test(node.id)) {
+        event.preventDefault(); event.stopImmediatePropagation(); toggle(); return;
+      }
+      node = node.parentNode;
+    }
+  }
+  function attach(f) {
+    var doc = child(f);
+    if (!motion || !doc) return;
+    doc.addEventListener('click', intercept, true);
+    refresh();
+  }
+  function nativeError(error, hadStream) {
+    if (motion || (error && /^(NotAllowedError|NotFoundError|NotReadableError)$/.test(error.name))) return false;
+    if (!hadStream && error && !/^(TypeError|OverconstrainedError|ConstraintNotSatisfiedError)$/.test(error.name)) return false;
+    // Let the original tracker release its camera before taking over any controls.
+    w.setTimeout(function () {
+      motion = true; attach(frame()); refresh();
+      notice(tr('Hand tracking unavailable. Tap Motion to try simple waves instead.', '完整手势识别不可用。点“挥手”可尝试简易模式。'));
+    }, 0);
+    return true;
+  }
+  w.CapsuleCamera = {active:function () { return motion; }, toggle:toggle, stop:stop,
+    attach:attach, refresh:refresh, nativeError:nativeError};
+  d.addEventListener('click', intercept, true);
+  d.addEventListener('load', function (event) {
+    if (event.target.tagName === 'IFRAME' && event.target === frame()) attach(event.target);
+  }, true);
+  d.addEventListener('visibilitychange', function () { if (motion && d.hidden) stop(); });
+  w.addEventListener('pagehide', function () { if (motion) stop(); });
+  w.addEventListener('hashchange', refresh);
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', refresh);
+  else refresh();
+})(window, document, navigator);
+</script>
+<script>
+(function(){
+  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=28", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=28&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=28&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
+  function el(id){return document.getElementById(id)}
+  function lookup(id){for(var i=0;i<works.length;i++)if(works[i][0]===id)return i;return -1}
+  function render(){
+    var key=location.hash.slice(1), n=lookup(key), viewer=el('viewer'), mount=el('frame-mount'), gen=++serial;
+    clearTimeout(timer);
+    while(mount.firstChild)mount.removeChild(mount.firstChild);
+    current=n>=0?key:'';
+    viewer.hidden=!current; el('home').hidden=!!current;
+    viewer.setAttribute('data-id',current);
+    el('arrival').hidden=true;
+    window.CapsuleCamera.refresh();
+    if(n<0){document.title='History Capsules · 大屏版';return}
+    var work=works[n],frame=document.createElement('iframe'),url=work[4];
+    document.title=work[1]+' · History Capsules';
+    el('work-title').textContent=work[1];el('work-hint').textContent=work[5];
+    el('direct').href=url;
+    el('arrival').hidden=false;el('msg').textContent='正在打开 '+work[1]+'…';
+    function error(){if(gen===serial){el('arrival').hidden=false;el('msg').textContent='暂时没有载入作品。请检查网络后重试，或单独打开。'}}
+    timer=setTimeout(error,13000);
+    frame.title=work[1];frame.setAttribute('allow','camera; fullscreen; autoplay');frame.setAttribute('allowfullscreen','');
+    frame.onload=function(){
+      if(gen!==serial)return;
+      clearTimeout(timer);
+      try{
+        var doc=frame.contentDocument;
+        if(!doc||!doc.body||!doc.querySelector(work[6]))return error();
+        el('arrival').hidden=true;
+        window.CapsuleCamera.attach(frame);
+      }catch(e){error()}
+    };
+    frame.addEventListener('prints-ready',frame.onload);
+    frame.onerror=error;
+    frame.src=url;mount.appendChild(frame);
+  }
+  el('retry').onclick=render;
+  el('back').onclick=function(){location.hash=''};
+  el('next').onclick=function(){location.hash=works[(lookup(current)+1)%works.length][0]};
+  el('action').onclick=function(){location.hash=works[Math.floor(Math.random()*works.length)][0]};
+  var preview=el('preview'),select=el('device');
+  function removePreview(){
+    preview.pause();preview.hidden=true;select.hidden=true;
+    if ('srcObject' in preview)preview.srcObject=null;
+  }
+  window.onMotionState=function(state,stream){
+    if(el('diagnosis').hidden)return;
+    var md=navigator.mediaDevices, msg, active=/^(permission|loading|ready)$/.test(state);
+    el('start-test').textContent=active?'关闭摄像头':'测试摄像头';
+    if(state!=='ready')removePreview();
+    if(window.isSecureContext===false)msg='请使用 HTTPS 网址。';
+    else if(state==='ready'){
+      msg='已收到画面。返回作品后，挥手模式会保持开启。';
+      if(stream&&'srcObject' in preview&&preview.srcObject!==stream){
+        preview.muted=true;preview.srcObject=stream;preview.hidden=false;
+        var play=preview.play();if(play&&play.catch)play.catch(function(){preview.hidden=true});
+        if(md&&md.enumerateDevices)md.enumerateDevices().then(function(devices){
+          if(preview.srcObject!==stream)return;
+          select.options.length=0;
+          var track=stream.getVideoTracks()[0],current=track.getSettings&&track.getSettings().deviceId;
+          for(var i=0;i<devices.length;i++){
+            var v=devices[i];
+            if(v.kind==='videoinput'&&v.deviceId){
+              var option=new Option(v.label||'摄像头 '+(select.options.length+1),v.deviceId);
+              select.add(option);if(v.deviceId===current)option.selected=true;
+            }
+          }
+          select.hidden=select.options.length<2;
+        },function(){});
+      }
+    }
+    else if(state==='permission')msg='请允许浏览器使用摄像头。';
+    else if(state==='loading')msg='正在等待画面…';
+    else if(state==='error')msg=el('camera-notice').textContent;
+    else if((md&&md.getUserMedia)||navigator.getUserMedia||navigator.webkitGetUserMedia||navigator.mozGetUserMedia)msg='浏览器支持请求摄像头。点击「测试摄像头」检查画面。';
+    else msg='此浏览器未开放摄像头接口。请换用有相机权限的浏览器，或使用触屏。';
+    el('result').textContent=msg;
+  };
+  el('start-test').onclick=function(){window.CapsuleCamera.toggle()};
+  select.onchange=function(){
+    window.motionInput=select.value;
+    window.CapsuleCamera.stop();window.CapsuleCamera.toggle();
+  };
+  el('help').onclick=function(){
+    el('diagnosis').hidden=false;window.CapsuleCamera.refresh();el('start-test').focus();
+  };
+  el('dismiss').onclick=function(){removePreview();el('diagnosis').hidden=true;el('help').focus()};
+  window.addEventListener('hashchange',render);render();
+})();
+</script>
+</body></html>
