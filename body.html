@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>History Capsules · 展厅体感版</title>
+  <style>*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#081126;color:#202a3f;display:flex;flex-direction:column;font:16px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+button,select{color:inherit;font:inherit;cursor:pointer;border-radius:5px;border:1px solid #bdb297;padding:7px 15px;background:transparent;min-height:42px}
+button:hover{background:#e5d5b3}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #de743d;outline-offset:2px}
+#bar{display:flex;align-items:center;gap:clamp(8px,1vw,24px);background:#f9efd8;min-height:68px;padding:10px clamp(14px,2vw,45px);border-bottom:3px double #baaa88}
+.brand,#info,.heading,footer{display:flex;align-items:center;gap:12px}
+.brand{letter-spacing:.09em;color:#863427;border-right:1px solid #c3ae87;padding-right:1.5vw;font-family:"Songti SC","SimSun",serif;font-size:21px}
+#info{flex:1;min-width:0}
+#state{color:#7d4639;flex-shrink:0;font-weight:700}
+#state:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:7px}
+#state[data-on]{color:#11644b}
+#cue{font-size:clamp(15px,1.12vw,22px);letter-spacing:.015em;line-height:1.35}
+#start{background:#173c38;color:#fff8e8;border-color:#173c38;font-weight:600;min-width:112px}
+#start:hover{background:#265b53}#start[aria-pressed=true]{background:#7f392b;border-color:#7f392b}
+iframe{width:100%;flex:1;min-height:0;border:0}
+dialog{border:1px solid #b2a07b;box-shadow:0 20px 80px #0005;border-radius:8px;color:#1e2739;background:#fcf4e3;padding:24px 30px;width:min(94vw,940px);max-height:94vh}
+dialog::backdrop{background:#07122cc2}
+h2{margin:0;font-family:"Songti SC",SimSun,serif;letter-spacing:.05em;font-size:26px}
+.heading,footer{justify-content:space-between}
+.heading{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #b9a987}
+#close{font-size:26px;line-height:1;border:none}
+.columns{display:grid;grid-template-columns:1fr 1.2fr;gap:32px}
+.monitor{aspect-ratio:16/9;display:grid;background:#101c2c;color:#fcf4e3;position:relative;place-items:center;overflow:hidden}
+video,canvas{position:absolute;width:100%;height:100%;object-fit:fill}
+video{transform:scaleX(-1)}
+#empty{z-index:1}#devices{width:100%;margin-top:12px}
+.lead{font-size:17px;color:#893627;font-weight:bold;margin:0}
+p{font-size:14px;color:#585549}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;font-size:15px}
+dt{font-weight:bold;color:#12614f}dd{margin:0}
+footer{border-top:1px solid #c8b695;padding-top:12px;margin-top:8px;font-size:14px}
+a{color:#71382f}
+@media(max-width:1030px){.brand{display:none}#info{align-items:flex-start;flex-direction:column;gap:1px}}
+@media(max-width:720px){.columns{display:block}.lead{margin-top:1em}#bar{flex-wrap:wrap;gap:6px;padding:7px 12px}#info{flex-basis:100%;display:grid;grid-template-columns:auto 1fr;gap:8px}#cue{font-size:13px}#state{font-size:13px}#bar button{flex:1;font-size:14px;min-height:35px;padding:4px 9px}dialog{padding:14px 18px}}
+</style>
+</head>
+<body>
+<header id="bar">
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.1" aria-hidden="true">
+   <path d="M3 11V4h7m16 0h7v7M3 25v7h7m16 0h7v-7" stroke-width="1.3"/>
+   <circle cx="18" cy="10" r="2.9"/><path d="M7 15l11 2 10-7M18 17v6m-5 6 5-6 5 6"/>
+ </svg><strong>展厅体感</strong></div>
+ <div id="info"><b id="state" role="status">未开启</b><span id="cue">站在屏幕中央，举起一只手</span></div>
+ <button id="guide" aria-haspopup="dialog">动作说明</button>
+ <button id="start" aria-pressed="false">开启体感</button>
+</header>
+<iframe id="site" title="History Capsules 历史胶囊" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<dialog id="help" aria-labelledby="title">
+ <div class="heading"><h2 id="title">体感操作指南</h2><button id="close" aria-label="关闭">×</button></div>
+ <div class="columns">
+  <div>
+   <div class="monitor"><video id="video" muted autoplay playsinline></video><canvas id="overlay"></canvas><span id="empty">开启体感后可预览站位</span></div>
+   <select id="devices" aria-label="摄像头"><option value="">默认摄像头</option></select>
+   <p>摄像头画面仅在本机处理。打开说明时，作品动作暂停。</p>
+   <button id="release">重新锁定操作人</button>
+  </div>
+  <div>
+   <p class="lead">面向屏幕站在中间，举一只手过头约半秒。看到「已锁定」后放下手臂。</p>
+   <dl>
+    <dt>地图</dt><dd>单臂向侧面平伸，保持前进。收臂停步。举起双臂开合立体书，向左或向右侧倾翻页。</dd>
+    <dt>花园</dt><dd>向侧面伸臂，移动手腕，停住片刻种花。举起双臂下雨。</dd>
+    <dt>海报</dt><dd>伸臂移动光斑或擦显画面。收臂后向左或向右侧倾换页。</dd>
+    <dt>音乐</dt><dd>向左或向右侧倾切换场景。举起双臂播放或暂停。首次播放可能需要点击播放键。</dd>
+    <dt>首页</dt><dd>举起双臂抽取胶囊，放下再举起进入作品。</dd>
+   </dl>
+   <p>侧倾时让一侧肩膀低一些。每次翻页或举起双臂后，回正、放下手臂再做下一次。</p>
+  </div>
+ </div>
+ <footer><a id="original" href="./?v=34#map">切回手势版</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe 许可</a></footer>
+</dialog>
+<script>
+// Track one visitor by the shoulder line, without requiring hips or feet.
+// Positions are normalized camera coordinates. Distances use image height.
+window.createBodyLock = function () {
+  'use strict';
+  const hold = 350, reserve = 2000;
+  let target = null, locked = false;
+
+  function reset() {
+    target = null;
+    locked = false;
+  }
+  function visible(p, min) {
+    return p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
+      (p.visibility == null || p.visibility >= min);
+  }
+  function describe(pose, aspect) {
+    if (!pose || pose.length < 17) return null;
+    const left = pose[11], right = pose[12];
+    if (!visible(left, .45) || !visible(right, .45)) return null;
+    const x = (left.x + right.x) / 2, y = (left.y + right.y) / 2;
+    const width = Math.hypot((left.x - right.x) * aspect, left.y - right.y);
+    if (x < 0 || x > 1 || y < 0 || y > 1 || width < .06) return null;
+    function raised(shoulder, wrist) {
+      return visible(wrist, .55) && wrist.y < shoulder.y - .69 * width &&
+        Math.hypot((wrist.x - shoulder.x) * aspect, wrist.y - shoulder.y) < 2.25 * width;
+    }
+    return { pose, x, y, width, raised: raised(left, pose[15]) || raised(right, pose[16]) };
+  }
+  function primary(people) {
+    // Rank everybody first. A waving passerby behind a larger, stationary
+    // visitor should not become the only candidate just for raising an arm.
+    let best = null, score = 0;
+    for (const p of people) {
+      const offset = Math.abs(p.x - .5);
+      if (offset > .18 || p.width < .08 || p.y < .13 || p.y > .91) continue;
+      const rank = p.width / (1 + 2.5 * offset);
+      if (rank > score) { best = p; score = rank; }
+    }
+    return best;
+  }
+  function follow(people, dt, aspect) {
+    const horizon = Math.min(180, dt);
+    const x = target.x + target.vx * horizon, y = target.y + target.vy * horizon;
+    const reach = .32 + Math.min(.42, dt * .00125);
+    let best = null, score = Infinity, next = Infinity;
+    for (const p of people) {
+      const distance = Math.hypot((p.x - x) * aspect, p.y - y) / target.width;
+      const sizeDelta = Math.abs(Math.log(p.width / target.width));
+      if (distance > reach || sizeDelta > (dt > 320 ? .25 : .32)) continue;
+      const cost = distance + 1.55 * sizeDelta;
+      if (cost < score) { next = score; score = cost; best = p; }
+      else next = Math.min(cost, next);
+    }
+    // In a crossing, withhold control until the match is unambiguous.
+    return next - score < .09 ? null : best;
+  }
+  function read(poses, time, aspect) {
+    if (!(Number.isFinite(aspect) && aspect > 0)) aspect = 1;
+    const people = [];
+    for (const pose of poses || []) {
+      const p = describe(pose, aspect);
+      if (p) people.push(p);
+    }
+    const dt = target ? time - target.seen : 0;
+    if (dt < 0 || dt >= (locked ? reserve : 550)) reset();
+    if (target) {
+      const p = follow(people, dt, aspect);
+      if (!p && locked) {
+        return { pose: null, state: 'missing', progress: 1 - dt / reserve };
+      }
+      if (p && (locked || (p.raised && p === primary(people)))) {
+        const age = time - target.start;
+        const elapsed = Math.max(40, dt);
+        target.vx = .5 * target.vx + .5 * (p.x - target.x) / elapsed;
+        target.vy = .5 * target.vy + .5 * (p.y - target.y) / elapsed;
+        target.x = p.x; target.y = p.y; target.seen = time;
+        target.width += .28 * (p.width - target.width);
+        if (age >= hold) locked = true;
+        if (locked) return { pose: p.pose, state: 'locked', progress: 1 };
+        return { pose: null, state: 'acquiring', progress: age / hold };
+      }
+      reset();
+    }
+    const p = primary(people);
+    if (!p || !p.raised) return { pose: null, state: 'search', progress: 0 };
+    target = { x: p.x, y: p.y, width: p.width, vx: 0, vy: 0, start: time, seen: time };
+    return { pose: null, state: 'acquiring', progress: 0 };
+  }
+  return { read, reset };
+};
+
+function bodyControl(site){
+  const hints={
+    home:'双臂举高抽取胶囊，放下再举起进入作品',
+    map:'单臂侧平举前进，收臂停步 · 双臂举高打开书',
+    book:'向左或向右侧倾翻页 · 双臂举高合上书',
+    garden:'侧伸手臂，手腕停留半秒种花 · 双臂举高下雨',
+    japan:'伸臂移动光斑 · 收臂后左右侧倾换图',
+    war:'伸臂擦显海报 · 收臂后左右侧倾换图',
+    music:'双臂举高播放或暂停 · 左右侧倾切换场景',
+    paused:'当前界面暂停体感，请用触屏或鼠标操作'
+  };
+  let lastDoc,mode='',walking=false,brush=false,pen=null,seed=null,marker=null;
+  let candidate='',start=0,fired=false,flatAt=null,walkAt=null,restAt=null;
+  let baseline=0,needsRest=true,lastPose=0;
+  const cap=v=>Math.max(0,Math.min(1,v));
+  function move(doc,action){
+    const w=doc?.defaultView;
+    return (w?.mapPalmStep||w?.mapMove)?.(action);
+  }
+  function stop(){
+    if(walking)move(lastDoc,'stop');
+    if(brush)lastDoc?.defaultView?.capsuleMotionPoint?.(0,0,false);
+    if(marker){marker.remove();marker=null}
+    walkAt=null;walking=brush=false;seed=pen=null;
+  }
+  function reset(){
+    stop();candidate='';fired=false;flatAt=null;needsRest=true;restAt=null;
+    lastPose=0;
+  }
+  function paintHost(doc,css){
+    if(!doc?.head||doc.getElementById('pose-ui'))return;
+    const style=doc.createElement('style');style.id='pose-ui';style.textContent=css;doc.head.append(style);
+  }
+  function context(){
+    const host=site.contentDocument;
+    if(!host?.body||!host.defaultView.HistoryCapsules)return {key:'paused'};
+    paintHost(host,'#viewer-hands,#hands,#tune-work,#tune-home,#work-hint{display:none!important}');
+    const viewer=host.getElementById('viewer');
+    const room=viewer&&!viewer.hidden?viewer.dataset.id:'home';
+    const doc=room==='home'?host:host.querySelector('#frame-mount iframe')?.contentDocument;
+    if(!doc?.body)return {key:'paused',room,host};
+    if(doc!==host)paintHost(doc,'#hand-toggle,#vision,button#gesture{display:none!important}');
+    const paused={key:'paused',room,doc,host};
+    if(host.querySelector('dialog[open]')||room!=='home'&&!host.getElementById('arrival')?.hidden||
+       doc.querySelector('dialog[open]:not(#journal),#guidePanel:not([hidden]),#playlist:not([hidden]),#fork:not([hidden])')||
+       (room==='garden'||room==='music')&&doc.querySelector('#settings:not([hidden])'))return paused;
+    if(room==='map'){
+      const light=!!doc.defaultView.mapMove;
+      if(!light&&!doc.defaultView.mapPalmStep)return paused;
+      if(light&&doc.getElementById('map')?.hidden&&doc.getElementById('book')?.hidden)return paused;
+      if(doc.querySelector('#journal[open],#book:not([hidden])'))return {key:'book',room,host,doc};
+    }
+    return {key:room,room,host,doc};
+  }
+  function step(p,now,aspect,ctx){
+    const {key,doc}=ctx;
+    if(doc!==lastDoc||key!==mode){
+      stop();lastDoc=doc;mode=key;candidate='';
+      // A long scene load must not require a new neutral pose if the
+      // visitor already lowered both arms after acquiring control.
+      if(fired)needsRest=true;
+      restAt=null;
+    }
+    if(key==='paused'||!p){stop();candidate='';restAt=null;return hints[key]}
+    if(lastPose&&now-lastPose>460){stop();candidate='';restAt=null;flatAt=null}
+    lastPose=now;
+    const a=p[11],b=p[12],x0=(a.x+b.x)/2,y0=(a.y+b.y)/2;
+    const scale=Math.hypot((a.x-b.x)*aspect,a.y-b.y);
+    if(scale<.055){stop();return '请面向摄像头'}
+    const tilt=(a.x>b.x?b.y-a.y:a.y-b.y)/scale;
+    function arm(i){
+      const s=p[i],e=p[i+2],w=p[i+4],out=s.x>x0?1:-1;
+      const seen=q=>q&&Number.isFinite(q.x+q.y)&&(q.visibility??1)>.47;
+      const height=(s.y-w.y)/scale,dx=out*(w.x-s.x)*aspect/scale;
+      const visible=seen(w)&&Math.hypot(height,dx)<2.45;
+      const elbow=seen(e)&&out*(e.x-s.x)*aspect/scale>.42&&Math.abs(e.y-s.y)<.51*scale;
+      const high=visible&&height>.65;
+      const side=visible&&dx>(walking?.42:.60)&&height>-.8&&height<.68;
+      return {w,high,side:side||(!visible&&key==='map'&&elbow),dx,
+        aim:visible&&(dx>.35||height>-.38)&&height<1.25};
+    }
+    const l=arm(11),r=arm(12),both=l.high&&r.high;
+    const calm=!l.high&&!r.high&&!l.side&&!r.side;
+    if(needsRest){
+      if(!calm)restAt=null;
+      else if(restAt===null)restAt=now;
+      if(restAt===null||now-restAt<85)return '先放下双臂，站直身体';
+      needsRest=false;baseline=Math.max(-.14,Math.min(.14,tilt));fired=false;flatAt=null;
+    }
+    const lean=tilt-baseline;
+    const flat=Math.abs(lean)<.105;
+    if(calm&&flat){
+      if(flatAt===null)flatAt=now;
+      if(now-flatAt>=100)fired=false;
+    }else flatAt=null;
+    const turn=['japan','war','book','music'].includes(key)&&calm&&Math.abs(lean)>.195;
+    const single=both?'up':turn?lean>0?'right':'left':'';
+    if(single!==candidate){candidate=single;start=now}
+    if(single||fired){
+      stop();
+      if(single&&!fired&&now-start>=(both?225:200)){
+        fired=true;
+        const click=id=>doc.getElementById(id)?.click();
+        const next=single==='right';
+        if(both){
+          if(key==='home')doc.defaultView.HistoryCapsules.command('next','motion');
+          if(key==='map'||key==='book')click(doc.defaultView.mapMove?'book-switch':key==='map'?'book-open':'book-close');
+          if(key==='garden')click('water');
+          if(key==='music')click('play');
+        }else if(key==='music')doc.querySelector(next?'[data-scene="city"]':'[data-scene="sphere"]')?.click();
+        else if(key==='book'&&doc.defaultView.mapMove)doc.defaultView.mapMove(next?'next':'prev');
+        else click((key==='book'?'book-':'')+(next?'next':'prev'));
+      }
+      return fired?'放下手臂，身体回正':hints[key];
+    }
+    if(key==='map'&&(l.side||r.side)&&!l.high&&!r.high){
+      if(walkAt===null)walkAt=now;
+      if(now-walkAt<58)return '保持手臂向侧面伸展';
+      walking=true;
+      return move(doc,'walk')==='end'?'已到终点 · 点击 Back to Start 返回':'前进中 · 收回或放下手臂停步';
+    }
+    const aiming=['japan','war','garden'].includes(key);
+    let hand=pen?.hand;
+    if(!hand||(hand===11?!l.aim:!r.aim)){
+      hand=l.side||r.side?(l.side&&(!r.side||l.dx>r.dx)?11:12):null;
+      if(hand!==pen?.hand)stop();
+    }
+    if(aiming&&hand){
+      const wrist=p[hand+4];
+      const x=cap(.5+(x0-wrist.x)*aspect/scale*.285);
+      const y=cap(.42+(wrist.y-y0)/scale*.63);
+      const alpha=pen?1-Math.exp(-(now-pen.t)/60):1;
+      pen={hand,x:pen?pen.x+(x-pen.x)*alpha:x,y:pen?pen.y+(y-pen.y)*alpha:y,t:now};
+      if(key==='garden'){
+        const g=doc.defaultView.gardenVision?.g;
+        if(!g)return '等待花园载入';
+        if(!marker){
+          marker=doc.createElement('i');
+          marker.style.cssText='position:fixed;pointer-events:none;z-index:1000;width:35px;height:35px;border:2px solid #fffdf2;border-radius:50%;box-shadow:0 0 0 1px #15433888,0 2px 8px #19332966;transform:translate(-50%,-50%)';
+          doc.body.appendChild(marker);
+        }
+        marker.style.left=pen.x*100+'%';marker.style.top=pen.y*100+'%';
+        if(!seed||Math.hypot(seed.x-pen.x,seed.y-pen.y)>(seed.planted?.115:.075)){
+          seed={x:pen.x,y:pen.y,time:now};
+        }
+        if(!seed.planted&&now-seed.time>=460){
+          g.record();g.seedAt(pen.x*g.w,pen.y*g.h,-1);
+          seed.planted=true;
+        }
+        marker.style.background='conic-gradient(#ffd572cc '+Math.min(360,(now-seed.time)*360/460)+'deg,transparent 0)';
+        return seed.planted?'移动手臂换个位置，停住再种一朵':'保持手腕位置，停留半秒种花';
+      }
+      brush=true;doc.defaultView.capsuleMotionPoint?.(pen.x,pen.y,true);
+      return key==='japan'?'移动手臂控制光斑 · 收臂后侧倾换页':'移动手臂擦显海报 · 收臂后侧倾换页';
+    }
+    stop();
+    return hints[key];
+  }
+  return {context,step,stop,reset,hints};
+}
+
+(()=>{
+ 'use strict';
+ const id=k=>document.getElementById(k);
+ const site=id('site'),video=id('video'),overlay=id('overlay'),help=id('help'),devices=id('devices');
+ const start=id('start'),state=id('state'),cue=id('cue'),release=id('release');
+ const names=['map','music','war','japan','garden'];
+ const total=8359749,controller=bodyControl(site),lock=createBodyLock();
+ let session=0,stream=null,worker=null,ready=false,active=false,bytes=0;
+ let busy=false,raf=0,lastTime=-1,lastResult=0,sent=0,deadline=0;
+ let chosen='',failed=false,room='';
+ site.src='index.html?gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ function label(a,b,on=false){
+   if(state.textContent!==a)state.textContent=a;
+   if(cue.textContent!==b)cue.textContent=b;
+   if(state.hasAttribute('data-on')!==on)state.toggleAttribute('data-on',on);
+ }
+ function current(){
+   const ctx=controller.context();
+   if(ctx.room&&room!==ctx.room){
+     room=ctx.room;
+     const hash=names.includes(room)?'#'+room:'';
+     id('original').href='./?v=34'+hash;
+     history.replaceState(null,'',location.pathname+location.search+hash);
+     if(ctx.host)ctx.host.body.dataset.gestures=ready?'ready':'off';
+   }
+   return ctx;
+ }
+ function refresh(){
+   const ctx=current();
+   if(!active&&!failed)label('未开启',ctx.room?controller.hints[ctx.key]:'作品加载中，可以先开启体感');
+   if(!active||!ready)return;
+   const time=performance.now();
+   if(time-lastResult>540){
+     controller.stop();
+     if(time-lastResult>1000)label('等待画面','检查摄像头是否暂停，或关闭后重新开启');
+   }
+   if(time-lastResult>11000)end('没有收到摄像头画面，请重试或切换摄像头');
+ }
+ function reset(){
+   controller.reset();lock.reset();
+   if(ready)label('等待举手','站在中间，单手举过头约半秒');
+ }
+ function end(message){
+   ++session;active=false;ready=false;failed=!!message;
+   reset();busy=false;cancelAnimationFrame(raf);clearTimeout(deadline);
+   if(worker)worker.terminate();
+   worker=null;
+   if(stream)stream.getTracks().forEach(t=>t.stop());
+   stream=null;video.srcObject=null;id('empty').hidden=false;
+   overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
+   if(site.contentDocument?.body)site.contentDocument.body.dataset.gestures='off';
+   start.setAttribute('aria-pressed','false');start.textContent=failed?'重新开启':'开启体感';release.disabled=true;
+   if(failed)label('已暂停',message);else refresh();
+ }
+ function draw(poses,target,aspect){
+   if(!help.open)return;
+   const w=640,h=Math.round(w/aspect);
+   overlay.width=w;overlay.height=h;
+   overlay.parentNode.style.aspectRatio=String(aspect);
+   const g=overlay.getContext('2d');
+   g.lineWidth=1;g.strokeStyle='#fff9';g.setLineDash([6,5]);g.strokeRect(.32*w,5,.36*w,h-10);g.setLineDash([]);
+   for(const p of poses){
+     g.lineWidth=p===target?4:2;g.strokeStyle=p===target?'#66ffd4':'#ffda82';
+     for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16]]){
+       if(!p[a]||!p[b]||p[a].visibility<.45||p[b].visibility<.45)continue;
+       g.beginPath();g.moveTo((1-p[a].x)*w,p[a].y*h);g.lineTo((1-p[b].x)*w,p[b].y*h);g.stroke();
+     }
+   }
+ }
+ function interpret(poses,t){
+   const aspect=video.videoWidth/video.videoHeight;
+   const person=lock.read(poses,t,aspect);
+   draw(poses,person.pose,aspect);
+   const ctx=current();
+   if(help.open){controller.reset();return}
+   if(person.state==='locked'){
+     const text=controller.step(person.pose,t,aspect,ctx);
+     label('已锁定',text||'请面向屏幕',true);
+   }else{
+     if(person.state==='missing'){
+       controller.step(null,t,aspect,ctx);
+       label('暂时遮挡','动作暂停，保留原操作人的位置约 2 秒');
+     }else{
+       controller.reset();
+       if(person.state==='acquiring')label('保持举手',Math.round(person.progress*100)+'% · 举手过头，等待锁定');
+       else label('等待举手','站在中间，单手举过头约半秒');
+     }
+   }
+ }
+ async function tick(){
+   if(!ready)return;
+   raf=requestAnimationFrame(tick);
+   const t=performance.now();
+   if(busy||t-sent<64||video.readyState<2||!video.videoWidth||lastTime===video.currentTime)return;
+   const token=session;busy=true;sent=t;lastTime=video.currentTime;
+   try{
+     const width=Math.min(848,video.videoWidth);
+     const frame=await createImageBitmap(video,{resizeWidth:width,resizeHeight:Math.round(width*video.videoHeight/video.videoWidth),resizeQuality:'low'});
+     if(token!==session){frame.close();return}
+     worker.postMessage({frame,time:t},[frame]);
+   }catch(e){if(token===session)end('摄像头画面中断，请检查设备')}
+ }
+ async function list(){
+   try{
+     const inputs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+     const used=stream?.getVideoTracks()[0]?.getSettings()?.deviceId||chosen;
+     devices.replaceChildren(new Option('默认摄像头',''));
+     inputs.forEach((d,i)=>{if(d.deviceId)devices.add(new Option(d.label||'摄像头 '+(i+1),d.deviceId))});
+     devices.value=used;
+   }catch(e){}
+ }
+ async function begin(){
+   if(active)end();
+   if(!navigator.mediaDevices?.getUserMedia||!window.Worker||!window.OffscreenCanvas||!window.DecompressionStream||!window.createImageBitmap)
+     return end('请使用新版 Microsoft Edge，或在动作说明中切回手势版');
+   const token=++session;
+   active=true;failed=false;bytes=0;lastTime=-1;sent=0;
+   start.setAttribute('aria-pressed','true');start.textContent='关闭体感';
+   label('等待授权','请在 Edge 地址栏允许使用摄像头');
+   try{
+     const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{
+       ...(chosen?{deviceId:{exact:chosen}}:{facingMode:{ideal:'user'}}),
+       width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}
+     }});
+     if(token!==session){media.getTracks().forEach(t=>t.stop());return}
+     stream=media;
+     stream.getVideoTracks()[0].onended=()=>{if(token===session)end('摄像头已断开，请重新连接')};
+     video.srcObject=stream;list();await video.play();
+     if(token!==session)return;
+     id('empty').hidden=true;
+     label('准备中','正在加载体感模型，首次约 8 MB');
+     deadline=setTimeout(()=>{if(token===session)end('体感模型加载超时，请检查网络再试')},120000);
+     worker=new Worker('body-worker.js',{name:'body-pose'});
+     worker.onerror=()=>{if(token===session)end('无法加载模型，请检查网络或更新 Edge')};
+     worker.onmessage=({data})=>{
+       if(token!==session)return;
+       if(data.error){console.error(data.error);end('人体识别启动失败，请检查网络或更新 Edge');return}
+       if(data.bytes){
+         bytes+=data.bytes;label('准备中','体感模型加载 '+Math.round(bytes/total*100)+'%');return;
+       }
+       if(data.ready){
+         clearTimeout(deadline);ready=true;lastResult=performance.now();release.disabled=false;
+         if(site.contentDocument?.body)site.contentDocument.body.dataset.gestures='ready';
+         reset();tick();return;
+       }
+       if(!data.poses)return;
+       busy=false;lastResult=performance.now();
+       if(lastResult-data.time>600){controller.stop();label('画面延迟','已暂停动作，等待最新画面');return}
+       interpret(data.poses,data.time);
+     };
+     worker.postMessage({init:true});
+   }catch(e){
+     if(token===session)end(({NotAllowedError:'点击 Edge 地址栏左侧的网站权限，允许摄像头后重试',
+      NotReadableError:'摄像头可能被占用，请关闭其他使用它的程序',NotFoundError:'没有找到摄像头',
+      OverconstrainedError:'请在动作说明中选择可用摄像头'})[e.name]||'摄像头启动失败，请重试');
+   }
+ }
+ start.onclick=()=>active?end():begin();
+ id('guide').onclick=()=>{controller.reset();help.showModal();list()};
+ id('close').onclick=()=>help.close();
+ help.onclose=()=>{controller.reset();if(active&&ready)label('准备就绪','放下双臂，面向屏幕')};
+ release.disabled=true;release.onclick=()=>{reset();help.close()};
+ devices.onchange=()=>{chosen=devices.value;if(active){help.close();begin()}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end()});
+ window.addEventListener('pagehide',()=>end());
+ site.addEventListener('load',refresh);
+ setInterval(refresh,300);
+})();
+
+</script>
+</body></html>
