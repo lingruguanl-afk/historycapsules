@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>History Capsules · 展厅体感版</title>
+  <title>History Capsules · Body controls</title><link rel="preload" as="font" type="font/ttf" crossorigin href="AbrilFatface-Regular.ttf">
   <style>*{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden}
 body{background:#081126;color:#202a3f;display:flex;flex-direction:column;font:16px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
@@ -49,40 +49,85 @@ body[data-work] .brand,body[data-work] #state:not([data-on]){color:var(--em,#863
 body[data-work] #start:not([aria-pressed=true]){background:var(--em,#173c38);border-color:transparent}
 body[data-work] #guide{color:var(--em,inherit);border-color:var(--em,#bdb297)}
 
+</style><style>
+
+body{font-family:Arial,"Helvetica Neue",sans-serif}
+.brand,.brand strong,h2{font-family:"Abril Fatface",Georgia,serif;font-weight:400;letter-spacing:0;line-height:1.15}
+.brand,#state,#bar button{white-space:nowrap}
+#bar{flex-shrink:0}
+#cue{letter-spacing:0;text-wrap:pretty}
+#empty{padding:12px;text-align:center}
+dialog{overflow:auto}
+.columns{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+#devices{max-width:100%}
+@media(min-width:721px) and (max-width:1250px){
+  .brand{display:none}
+  #info{flex-direction:column;align-items:flex-start;gap:1px}
+  #cue{font-size:14px}
+  #bar button{padding:7px 12px}
+}
+@media(max-width:720px){
+  #bar{padding:6px 10px}
+  #info{align-items:baseline}
+  #cue{line-height:1.25}
+  dl{column-gap:11px}
+  footer{flex-wrap:wrap}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #bar{flex-wrap:nowrap;min-height:46px;padding:4px 9px;gap:5px}
+  #bar button{padding:4px 7px;font-size:13px;min-height:32px;flex:none}
+  #info{flex:1;display:flex;flex-direction:row;gap:7px;align-items:center}
+  #cue,#state{font-size:12px;line-height:1.16}
+}
+
+</style><style>
+@font-face{
+ font-family:"Abril Fatface";
+ font-style:normal;
+ font-weight:400;
+ font-display:swap;
+ src:url("AbrilFatface-Regular.ttf") format("truetype");
+}
+:root{
+ --abril:"Abril Fatface",Georgia,"Times New Roman",serif;
+ --ui:"Helvetica Neue",Arial,sans-serif;
+}
+
+
 </style></head>
 <body>
 <header id="bar">
  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.1" aria-hidden="true">
    <path d="M3 11V4h7m16 0h7v7M3 25v7h7m16 0h7v-7" stroke-width="1.3"/>
    <circle cx="18" cy="10" r="2.9"/><path d="M7 15l11 2 10-7M18 17v6m-5 6 5-6 5 6"/>
- </svg><strong>展厅体感</strong></div>
- <div id="info"><b id="state" role="status">未开启</b><span id="cue">站在屏幕中央，举起一只手</span></div>
- <button id="guide" aria-haspopup="dialog">动作说明</button>
- <button id="start" aria-pressed="false">开启体感</button>
+ </svg><strong>Body controls</strong></div>
+ <div id="info"><b id="state" role="status">Off</b><span id="cue">Stand in the center and raise one hand.</span></div>
+ <button id="guide" aria-haspopup="dialog">How to move</button>
+ <button id="start" aria-pressed="false">Start tracking</button>
 </header>
-<iframe id="site" title="History Capsules 历史胶囊" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<iframe id="site" title="History Capsules" allow="autoplay; fullscreen" allowfullscreen></iframe>
 <dialog id="help" aria-labelledby="title">
- <div class="heading"><h2 id="title">体感操作指南</h2><button id="close" aria-label="关闭">×</button></div>
+ <div class="heading"><h2 id="title">How to move</h2><button id="close" aria-label="Close">×</button></div>
  <div class="columns">
   <div>
-   <div class="monitor"><video id="video" muted autoplay playsinline></video><canvas id="overlay"></canvas><span id="empty">开启体感后可预览站位</span></div>
-   <select id="devices" aria-label="摄像头"><option value="">默认摄像头</option></select>
-   <p>摄像头画面仅在本机处理。打开说明时，作品动作暂停。</p>
-   <button id="release">重新锁定操作人</button>
+   <div class="monitor"><video id="video" muted autoplay playsinline></video><canvas id="overlay"></canvas><span id="empty">Start tracking to see your position.</span></div>
+   <select id="devices" aria-label="Camera"><option value="">Default camera</option></select>
+   <p>Video stays on this device. Body controls pause while this guide is open.</p>
+   <button id="release">Choose a new participant</button>
   </div>
   <div>
-   <p class="lead">面向屏幕站在中间，举一只手过头约半秒。看到「已锁定」后放下手臂。</p>
+   <p class="lead">Face the screen and stand in the center. Raise one hand above your head for half a second. Lower your arm when you see “Tracking”.</p>
    <dl>
-    <dt>地图</dt><dd>单臂向侧面平伸，保持前进。收臂停步。举起双臂开合立体书，向左或向右侧倾翻页。</dd>
-    <dt>花园</dt><dd>向侧面伸臂，移动手腕，停住片刻种花。举起双臂下雨。</dd>
-    <dt>海报</dt><dd>伸臂移动光斑或擦显画面。收臂后向左或向右侧倾换页。</dd>
-    <dt>音乐</dt><dd>向左或向右侧倾切换场景。举起双臂播放或暂停。首次播放可能需要点击播放键。</dd>
-    <dt>首页</dt><dd>举起双臂抽取胶囊，放下再举起进入作品。</dd>
+    <dt>Map</dt><dd>Hold one arm out to the side to walk. Lower it to stop. Raise both arms to open or close the book. Lean left or right to turn the page.</dd>
+    <dt>Garden</dt><dd>Reach out to the side. Move your wrist and hold still to plant a flower. Raise both arms for rain.</dd>
+    <dt>Posters</dt><dd>Reach out to move the light or brush over a poster. Lower your arms, then lean left or right to change posters.</dd>
+    <dt>Music</dt><dd>Lean left or right to switch scenes. Raise both arms to play or pause. You may need to tap Play the first time.</dd>
+    <dt>Home</dt><dd>Raise both arms to draw a capsule. Lower them and raise them again to enter.</dd>
    </dl>
-   <p>侧倾时让一侧肩膀低一些。每次翻页或举起双臂后，回正、放下手臂再做下一次。</p>
+   <p>To lean, drop one shoulder. Stand upright with both arms down between gestures.</p>
   </div>
  </div>
- <footer><a id="original" href="./?v=35#map">切回手势版</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe 许可</a></footer>
+ <footer><a id="original" href="./?v=36#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
 </dialog>
 <script>
 // Track one visitor by the shoulder line, without requiring hips or feet.
@@ -178,14 +223,14 @@ window.createBodyLock = function () {
 
 function bodyControl(site){
   const hints={
-    home:'双臂举高抽取胶囊，放下再举起进入作品',
-    map:'单臂侧平举前进，收臂停步 · 双臂举高打开书',
-    book:'向左或向右侧倾翻页 · 双臂举高合上书',
-    garden:'侧伸手臂，手腕停留半秒种花 · 双臂举高下雨',
-    japan:'伸臂移动光斑 · 收臂后左右侧倾换图',
-    war:'伸臂擦显海报 · 收臂后左右侧倾换图',
-    music:'双臂举高播放或暂停 · 左右侧倾切换场景',
-    paused:'当前界面暂停体感，请用触屏或鼠标操作'
+    home:'Raise both arms to draw. Lower them, then raise them again to enter.',
+    map:'Extend one arm to walk. Lower it to stop. Raise both arms to open the book.',
+    book:'Lean to turn the page. Raise both arms to close the book.',
+    garden:'Reach out and hold still to plant. Raise both arms for rain.',
+    japan:'Reach out to aim the light. Lower your arms and lean to change posters.',
+    war:'Reach out to brush. Lower your arms and lean to change posters.',
+    music:'Raise both arms to play or pause. Lean to switch scenes.',
+    paused:'Body controls paused. Use touch or a mouse.'
   };
   let lastDoc,mode='',walking=false,brush=false,pen=null,seed=null,marker=null;
   let candidate='',start=0,fired=false,flatAt=null,walkAt=null,restAt=null;
@@ -244,7 +289,7 @@ function bodyControl(site){
     lastPose=now;
     const a=p[11],b=p[12],x0=(a.x+b.x)/2,y0=(a.y+b.y)/2;
     const scale=Math.hypot((a.x-b.x)*aspect,a.y-b.y);
-    if(scale<.055){stop();return '请面向摄像头'}
+    if(scale<.055){stop();return 'Face the camera.'}
     const tilt=(a.x>b.x?b.y-a.y:a.y-b.y)/scale;
     function arm(i){
       const s=p[i],e=p[i+2],w=p[i+4],out=s.x>x0?1:-1;
@@ -262,7 +307,7 @@ function bodyControl(site){
     if(needsRest){
       if(!calm)restAt=null;
       else if(restAt===null)restAt=now;
-      if(restAt===null||now-restAt<85)return '先放下双臂，站直身体';
+      if(restAt===null||now-restAt<85)return 'Lower both arms and stand upright.';
       needsRest=false;baseline=Math.max(-.14,Math.min(.14,tilt));fired=false;flatAt=null;
     }
     const lean=tilt-baseline;
@@ -289,13 +334,13 @@ function bodyControl(site){
         else if(key==='book'&&doc.defaultView.mapMove)doc.defaultView.mapMove(next?'next':'prev');
         else click((key==='book'?'book-':'')+(next?'next':'prev'));
       }
-      return fired?'放下手臂，身体回正':hints[key];
+      return fired?'Lower your arms and return to center.':hints[key];
     }
     if(key==='map'&&(l.side||r.side)&&!l.high&&!r.high){
       if(walkAt===null)walkAt=now;
-      if(now-walkAt<58)return '保持手臂向侧面伸展';
+      if(now-walkAt<58)return 'Keep one arm out to the side.';
       walking=true;
-      return move(doc,'walk')==='end'?'已到终点 · 点击 Back to Start 返回':'前进中 · 收回或放下手臂停步';
+      return move(doc,'walk')==='end'?'End of the trail. Tap Back to Start to return.':'Walking. Lower your arm to stop.';
     }
     const aiming=['japan','war','garden'].includes(key);
     let hand=pen?.hand;
@@ -311,7 +356,7 @@ function bodyControl(site){
       pen={hand,x:pen?pen.x+(x-pen.x)*alpha:x,y:pen?pen.y+(y-pen.y)*alpha:y,t:now};
       if(key==='garden'){
         const g=doc.defaultView.gardenVision?.g;
-        if(!g)return '等待花园载入';
+        if(!g)return 'Loading the garden…';
         if(!marker){
           marker=doc.createElement('i');
           marker.style.cssText='position:fixed;pointer-events:none;z-index:1000;width:35px;height:35px;border:2px solid #fffdf2;border-radius:50%;box-shadow:0 0 0 1px #15433888,0 2px 8px #19332966;transform:translate(-50%,-50%)';
@@ -326,10 +371,10 @@ function bodyControl(site){
           seed.planted=true;
         }
         marker.style.background='conic-gradient(#ffd572cc '+Math.min(360,(now-seed.time)*360/460)+'deg,transparent 0)';
-        return seed.planted?'移动手臂换个位置，停住再种一朵':'保持手腕位置，停留半秒种花';
+        return seed.planted?'Move to a new spot and hold still to plant another flower.':'Hold your wrist still for half a second to plant.';
       }
       brush=true;doc.defaultView.capsuleMotionPoint?.(pen.x,pen.y,true);
-      return key==='japan'?'移动手臂控制光斑 · 收臂后侧倾换页':'移动手臂擦显海报 · 收臂后侧倾换页';
+      return key==='japan'?'Move your arm to aim. Lower it and lean to change posters.':'Move your arm to brush. Lower it and lean to change posters.';
     }
     stop();
     return hints[key];
@@ -347,7 +392,7 @@ function bodyControl(site){
  let session=0,stream=null,worker=null,ready=false,active=false,bytes=0;
  let busy=false,raf=0,lastTime=-1,lastResult=0,sent=0,deadline=0;
  let chosen='',failed=false,room='';
- site.src='index.html?v=35&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ site.src='index.html?v=36&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
  function label(a,b,on=false){
    if(state.textContent!==a)state.textContent=a;
    if(cue.textContent!==b)cue.textContent=b;
@@ -358,7 +403,7 @@ function bodyControl(site){
    if(ctx.room&&room!==ctx.room){
      room=ctx.room;document.body.dataset.work=room;
      const hash=names.includes(room)?'#'+room:'';
-     id('original').href='./?v=35'+hash;
+     id('original').href='./?v=36'+hash;
      history.replaceState(null,'',location.pathname+location.search+hash);
      if(ctx.host)ctx.host.body.dataset.gestures=ready?'ready':'off';
    }
@@ -366,18 +411,18 @@ function bodyControl(site){
  }
  function refresh(){
    const ctx=current();
-   if(!active&&!failed)label('未开启',ctx.room?controller.hints[ctx.key]:'作品加载中，可以先开启体感');
+   if(!active&&!failed)label('Off',ctx.room?controller.hints[ctx.key]:'Loading the work. You can start tracking now.');
    if(!active||!ready)return;
    const time=performance.now();
    if(time-lastResult>540){
      controller.stop();
-     if(time-lastResult>1000)label('等待画面','检查摄像头是否暂停，或关闭后重新开启');
+     if(time-lastResult>1000)label('Waiting','Check the camera or restart tracking.');
    }
-   if(time-lastResult>11000)end('没有收到摄像头画面，请重试或切换摄像头');
+   if(time-lastResult>11000)end('No video feed. Try again or switch cameras.');
  }
  function reset(){
    controller.reset();lock.reset();
-   if(ready)label('等待举手','站在中间，单手举过头约半秒');
+   if(ready)label('Ready','Stand in the center. Raise one hand above your head for half a second.');
  }
  function end(message){
    ++session;active=false;ready=false;failed=!!message;
@@ -388,8 +433,8 @@ function bodyControl(site){
    stream=null;video.srcObject=null;id('empty').hidden=false;
    overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
    if(site.contentDocument?.body)site.contentDocument.body.dataset.gestures='off';
-   start.setAttribute('aria-pressed','false');start.textContent=failed?'重新开启':'开启体感';release.disabled=true;
-   if(failed)label('已暂停',message);else refresh();
+   start.setAttribute('aria-pressed','false');start.textContent=failed?'Try again':'Start tracking';release.disabled=true;
+   if(failed)label('Paused',message);else refresh();
  }
  function draw(poses,target,aspect){
    if(!help.open)return;
@@ -414,15 +459,15 @@ function bodyControl(site){
    if(help.open){controller.reset();return}
    if(person.state==='locked'){
      const text=controller.step(person.pose,t,aspect,ctx);
-     label('已锁定',text||'请面向屏幕',true);
+     label('Tracking',text||'Face the screen.',true);
    }else{
      if(person.state==='missing'){
        controller.step(null,t,aspect,ctx);
-       label('暂时遮挡','动作暂停，保留原操作人的位置约 2 秒');
+       label('Out of view','Tracking paused. Return to your position within two seconds.');
      }else{
        controller.reset();
-       if(person.state==='acquiring')label('保持举手',Math.round(person.progress*100)+'% · 举手过头，等待锁定');
-       else label('等待举手','站在中间，单手举过头约半秒');
+       if(person.state==='acquiring')label('Hold still',Math.round(person.progress*100)+'% · Keep your hand above your head.');
+       else label('Ready','Stand in the center. Raise one hand above your head for half a second.');
      }
    }
  }
@@ -437,25 +482,25 @@ function bodyControl(site){
      const frame=await createImageBitmap(video,{resizeWidth:width,resizeHeight:Math.round(width*video.videoHeight/video.videoWidth),resizeQuality:'low'});
      if(token!==session){frame.close();return}
      worker.postMessage({frame,time:t},[frame]);
-   }catch(e){if(token===session)end('摄像头画面中断，请检查设备')}
+   }catch(e){if(token===session)end('Video interrupted. Check your camera.')}
  }
  async function list(){
    try{
      const inputs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
      const used=stream?.getVideoTracks()[0]?.getSettings()?.deviceId||chosen;
-     devices.replaceChildren(new Option('默认摄像头',''));
-     inputs.forEach((d,i)=>{if(d.deviceId)devices.add(new Option(d.label||'摄像头 '+(i+1),d.deviceId))});
+     devices.replaceChildren(new Option('Default camera',''));
+     inputs.forEach((d,i)=>{if(d.deviceId)devices.add(new Option(d.label||'Camera '+(i+1),d.deviceId))});
      devices.value=used;
    }catch(e){}
  }
  async function begin(){
    if(active)end();
    if(!navigator.mediaDevices?.getUserMedia||!window.Worker||!window.OffscreenCanvas||!window.DecompressionStream||!window.createImageBitmap)
-     return end('请使用新版 Microsoft Edge，或在动作说明中切回手势版');
+     return end('Update Edge or open How to move to switch to hand gestures.');
    const token=++session;
    active=true;failed=false;bytes=0;lastTime=-1;sent=0;
-   start.setAttribute('aria-pressed','true');start.textContent='关闭体感';
-   label('等待授权','请在 Edge 地址栏允许使用摄像头');
+   start.setAttribute('aria-pressed','true');start.textContent='Stop tracking';
+   label('Permission','Allow camera access in the browser address bar.');
    try{
      const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{
        ...(chosen?{deviceId:{exact:chosen}}:{facingMode:{ideal:'user'}}),
@@ -463,19 +508,19 @@ function bodyControl(site){
      }});
      if(token!==session){media.getTracks().forEach(t=>t.stop());return}
      stream=media;
-     stream.getVideoTracks()[0].onended=()=>{if(token===session)end('摄像头已断开，请重新连接')};
+     stream.getVideoTracks()[0].onended=()=>{if(token===session)end('Camera disconnected. Reconnect it and try again.')};
      video.srcObject=stream;list();await video.play();
      if(token!==session)return;
      id('empty').hidden=true;
-     label('准备中','正在加载体感模型，首次约 8 MB');
-     deadline=setTimeout(()=>{if(token===session)end('体感模型加载超时，请检查网络再试')},120000);
+     label('Loading','Loading body tracking. The first download is about 8 MB.');
+     deadline=setTimeout(()=>{if(token===session)end('Loading timed out. Check your connection and try again.')},120000);
      worker=new Worker('body-worker.js',{name:'body-pose'});
-     worker.onerror=()=>{if(token===session)end('无法加载模型，请检查网络或更新 Edge')};
+     worker.onerror=()=>{if(token===session)end('Could not load body tracking. Check your connection or update Edge.')};
      worker.onmessage=({data})=>{
        if(token!==session)return;
-       if(data.error){console.error(data.error);end('人体识别启动失败，请检查网络或更新 Edge');return}
+       if(data.error){console.error(data.error);end('Could not start body tracking. Check your connection or update Edge.');return}
        if(data.bytes){
-         bytes+=data.bytes;label('准备中','体感模型加载 '+Math.round(bytes/total*100)+'%');return;
+         bytes+=data.bytes;label('Loading','Body tracking '+Math.round(bytes/total*100)+'%');return;
        }
        if(data.ready){
          clearTimeout(deadline);ready=true;lastResult=performance.now();release.disabled=false;
@@ -484,20 +529,20 @@ function bodyControl(site){
        }
        if(!data.poses)return;
        busy=false;lastResult=performance.now();
-       if(lastResult-data.time>600){controller.stop();label('画面延迟','已暂停动作，等待最新画面');return}
+       if(lastResult-data.time>600){controller.stop();label('Video delay','Tracking paused until the video catches up.');return}
        interpret(data.poses,data.time);
      };
      worker.postMessage({init:true});
    }catch(e){
-     if(token===session)end(({NotAllowedError:'点击 Edge 地址栏左侧的网站权限，允许摄像头后重试',
-      NotReadableError:'摄像头可能被占用，请关闭其他使用它的程序',NotFoundError:'没有找到摄像头',
-      OverconstrainedError:'请在动作说明中选择可用摄像头'})[e.name]||'摄像头启动失败，请重试');
+     if(token===session)end(({NotAllowedError:'Allow camera access in site settings and try again.',
+      NotReadableError:'Close other apps that might be using the camera.',NotFoundError:'No camera found.',
+      OverconstrainedError:'Open How to move and choose another camera.'})[e.name]||'Could not start the camera. Please try again.');
    }
  }
  start.onclick=()=>active?end():begin();
  id('guide').onclick=()=>{controller.reset();help.showModal();list()};
  id('close').onclick=()=>help.close();
- help.onclose=()=>{controller.reset();if(active&&ready)label('准备就绪','放下双臂，面向屏幕')};
+ help.onclose=()=>{controller.reset();if(active&&ready)label('Ready','Lower both arms and face the screen.')};
  release.disabled=true;release.onclick=()=>{reset();help.close()};
  devices.onchange=()=>{chosen=devices.value;if(active){help.close();begin()}};
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end()});

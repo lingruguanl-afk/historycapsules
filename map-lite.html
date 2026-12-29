@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8ebd2">
-<title>Creative Journey Map</title>
+<title>Creative Journey Map</title><link rel="preload" as="font" type="font/ttf" crossorigin href="AbrilFatface-Regular.ttf">
 <style>
 *{box-sizing:border-box}html,body{margin:0;color:#302440;background:#faeed4;font:17px/1.48 Arial,sans-serif}
 body{background:radial-gradient(ellipse at top left,#fff9e5,#faedd3 55%,#f4dfc0);min-height:100vh}
@@ -56,24 +56,31 @@ canvas{width:100%;display:block;touch-action:none}
   --map-pink:#ffa1d9;
   --map-aqua:#40d5d5;
   --map-green:#50ff51;
-  --map-face:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --map-face:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --map-title:"Abril Fatface",Georgia,serif;
   --map-size:14px;
-  --map-size:clamp(12px,1.095vw,26px);
+  --map-size:clamp(12px,.94vw,26px);
 }
 .map-world,.map-flat {font-family:var(--map-face);color:var(--map-ink)}
 .map-stickers {position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;
   pointer-events:none;user-select:none;-webkit-user-select:none;font-family:var(--map-face);color:var(--map-ink)}
 .map-title {position:absolute;top:1.9%;left:.7%;width:30.5%;color:var(--map-aqua)}
 .map-title svg,.map-dots {display:block;width:100%}
-.map-title strong {position:absolute;left:32%;top:32%;font-size:3.45vw;font-weight:900;line-height:1.08;
-  letter-spacing:.06em;white-space:nowrap;color:var(--map-ink)}
 .map-dots {position:absolute;left:1.3%;bottom:1.65%;width:11.4%;color:var(--map-green)}
-.map-cues {position:absolute;top:3%;right:.85%;width:16.55%;margin:0;padding:0;list-style:none;
-  font-size:1.235vw;font-weight:700;letter-spacing:.015em;line-height:1;white-space:nowrap}
-.map-cues li {display:grid;grid-template-columns:1.31fr 1.18em 1fr;align-items:center;background:var(--map-pink);
-  height:3.08vw;padding:0 .98vw;border-radius:.85vw;margin-bottom:.95vw}
+.map-cues {position:absolute;top:3%;right:.85%;width:18.4%;margin:0;padding:0;list-style:none;
+  font-size:1.03vw;font-weight:600;letter-spacing:0;line-height:1;white-space:nowrap}
+.map-cues li {display:grid;grid-template-columns:1.2fr 1.35em 1fr;align-items:center;background:var(--map-pink);
+  height:3.08vw;padding:0 .82vw;border-radius:.85vw;margin-bottom:.95vw}
 .map-cues b {text-align:center;font:700 1.1em/1 Arial,sans-serif}
-.map-cues span:last-child {text-align:right}
+.map-cues span:last-child {text-align:right;font:400 1.15em/1 var(--map-title)}
+#world .scene-note h1,.map-flat h1,.map-world #book-name,.map-world #journal-title,
+.map-world #hand-title,.map-world .hand-poses h3,.map-world #activity .activity-heading h2,.map-world #fork-title {
+  font-family:var(--map-title);font-weight:400;letter-spacing:0;font-synthesis:none}
+.map-world #fork-title {font-size:1.4em;line-height:1.2}
+.map-world .journal-date,.map-world .journal-head span,.map-world .hand-titlebar small {
+ font:600 12px/1.3 var(--map-face);letter-spacing:.07em}
+.map-world .journal-text p:not(.journal-date){font-family:var(--map-face);line-height:1.48}
+.map-world #hand-sheet .hand-poses h3 {color:var(--map-ink)}
 #world {height:100vh;height:100dvh}
 #world .route-bar {
   font-size:var(--map-size);left:14%;bottom:2.1%;right:1.1%;top:auto;display:flex;justify-content:space-between;
@@ -85,9 +92,9 @@ canvas{width:100%;display:block;touch-action:none}
 #world .route-bar button,#world .scene-note button,.map-flat nav button,.map-flat #action {
   box-shadow:none;border:0;border-radius:.63em;color:var(--map-ink);background:transparent;white-space:nowrap;
   font-size:1em;font-family:var(--map-face);font-weight:700;line-height:1.2;
-  min-height:2.7em;padding:.45em .57em;gap:.28em}
+  min-height:2.7em;padding:.45em .42em;gap:.28em}
 #world .route-bar .stations button{min-width:0}
-#world .route-bar .stations b{font:bold .94em/1 Georgia,serif;color:var(--chapter-color)}
+#world .route-bar .stations b{font:400 1.08em/1 var(--map-title);color:var(--chapter-color)}
 #world .route-bar .stations [aria-current="step"] b {color:inherit}
 #world .route-bar button:hover:not(:disabled),#world .route-bar button[aria-pressed="true"],
 #world .route-bar .stations [aria-current="step"],.map-flat nav button:hover {background:var(--map-pink)}
@@ -97,7 +104,7 @@ canvas{width:100%;display:block;touch-action:none}
 #world .lower {left:14%;right:1.1%;bottom:calc(2.1% + 4.1em);font-size:var(--map-size)}
 #world .scene-note {display:flex;align-items:center;gap:.7em;border:0;border-radius:.85em;
   background:#fffaf0fa;box-shadow:none;padding:.36em .4em .36em 1em;max-width:none;width:auto}
-#world .scene-note h1 {margin:0;font-size:1.1em;letter-spacing:0;color:var(--map-ink)}
+#world .scene-note h1 {margin:0;font-size:1.45em;letter-spacing:0;color:var(--map-ink)}
 #world #stage-date,#world #stage-copy {display:none}
 #world #activity-open {margin:0}
 #world #hand-note {top:calc(2% + 11.8vw);left:1.25vw;border:0;border-radius:12px;background:#fffaf0fa;box-shadow:none}
@@ -113,7 +120,7 @@ canvas{width:100%;display:block;touch-action:none}
 .map-flat .map-dots {width:8.1%;bottom:1%;left:.45%}
 .map-flat header {padding-bottom:.5em}
 .map-flat #date {margin-top:.85em}
-.map-flat h1 {font-family:var(--map-face);font-size:2.2vw;line-height:1.28;letter-spacing:0}
+.map-flat h1 {font-size:2.2vw;line-height:1.28;letter-spacing:0}
 .map-flat p {font-size:1.12vw;font-size:clamp(14px,1.12vw,27px);margin:.65em 0}
 .map-flat #reward {margin:.5em 0}
 .map-flat #action,.map-flat nav button {font-size:16px;font-size:clamp(14px,1.06vw,26px)}
@@ -121,21 +128,20 @@ canvas{width:100%;display:block;touch-action:none}
 .map-flat .pin {border:0;box-shadow:none;background:var(--map-pink)}
 .map-flat .pin[aria-current="true"] {background:var(--map-ink);color:white}
 /* Narrow screens fold the footer into two rows with a stable order. */
-@media(max-width:1120px) {
-  .map-cues {width:21%;font-size:1.58vw}
+@media(max-width:1220px) {
+  .map-cues {width:24.8%;font-size:1.4vw}
   .map-cues li {height:3.85vw;padding-inline:1.25vw}
-  #world .route-bar {display:grid;grid-template-columns:auto auto;grid-gap:.15em .45em}
+  #world .route-bar {display:grid;grid-template-columns:55fr 45fr;grid-gap:.15em .7em}
   #world .route-bar>div:not(.track){justify-content:space-between}
-  #world .route-bar button {padding-inline:.69em;min-height:2.85em}
+  #world .route-bar button {padding-inline:.52em;min-height:2.85em}
   #world .lower,#world .fork {bottom:calc(2.1% + 7.5em)}
   .map-flat main {padding-top:19.5vw}
   .map-flat aside {width:34vw}
 }
 @media(max-width:760px),(orientation:portrait){
   .map-title {width:46%;left:1%}
-  .map-title strong {font-size:5.25vw}
-  .map-cues {width:37vw;right:2%;font-size:2.66vw;top:2%}
-  .map-cues li {height:6.55vw;padding-inline:2.5vw;border-radius:1.9vw;margin-bottom:1.35vw}
+  .map-cues {width:43vw;right:2%;font-size:2.47vw;top:2%}
+  .map-cues li {height:6.55vw;padding-inline:1.9vw;border-radius:1.9vw;margin-bottom:1.35vw}
   #world .route-bar {left:2%;right:2%;bottom:1.6%;font-size:12px;padding:.55em .36em .32em}
   #world .route-bar button {padding:.3em .35em}
   #world #hand-toggle svg {display:none}
@@ -151,18 +157,33 @@ canvas{width:100%;display:block;touch-action:none}
   .map-flat .map-dots {width:10vw;top:calc(2% + 19vw);left:2%}
   .map-flat .map-cues,.map-flat .map-title {top:2vw}
 }
-@media(max-width:565px){
-  #world .route-bar {grid-template-columns:1fr 1fr;font-size:12px;grid-gap:.12em .32em}
+@media(max-width:685px){
+  #world .route-bar {grid-template-columns:auto auto;font-size:12px;grid-gap:.12em .32em}
   #world .route-bar .stations,#world .route-bar .camera-bar {grid-column:1/3}
   #world .route-bar button {flex:1 0 auto}
   #world .route-bar .tools,#world .route-bar .movement {min-width:0}
-  #world .route-bar button,#world .route-bar #next {padding-inline:.42em}
+  #world .route-bar button,#world .route-bar #next {padding-inline:.22em}
+  #world .route-bar .tools{grid-column:1}
+  #world .route-bar .movement{grid-column:2}
+  #world .route-bar .stations b{display:none}
+  #world .scene-note h1{font-size:1.17em}
   #world .lower {bottom:calc(1.6% + 10.4em)}
   #world .fork {bottom:calc(1.6% + 10.4em);font-size:13px;max-height:50vh}
   .map-dots {bottom:calc(1.6% + 122px)}
-  .map-cues {width:42vw;font-size:3vw}
+  .map-cues {width:50vw;font-size:2.79vw}
   .map-cues li {height:7.25vw}
   .map-flat main {padding-top:37vw}
+}
+@media(max-width:420px) {
+  #world .route-bar{font-size:11px}
+  #world .route-bar button,#world .route-bar #next {padding-inline:.22em}
+  #world .scene-note{width:100%;font-size:11px}
+  #world .scene-note h1{flex:1}
+}
+@media(max-width:355px) {
+  #world .route-bar{font-size:10px}
+  #world .route-bar button,#world .route-bar #next {padding-inline:.22em}
+  #world .scene-note{font-size:10px}
 }
 @media(max-width:380px) {
   #world .route-bar button,#world .route-bar #next {padding-inline:.22em}
@@ -170,9 +191,8 @@ canvas{width:100%;display:block;touch-action:none}
 }
 @media(max-height:540px) and (orientation:landscape){
   .map-title {width:27vw}
-  .map-title strong {font-size:3.1vw}
-  .map-cues {width:23vw;top:2%;right:1.1%;font-size:1.7vw}
-  .map-cues li {height:3.5vw;margin-bottom:.55vw;padding-inline:1.5vw;border-radius:1vw}
+  .map-cues {width:28vw;top:2%;right:1.1%;font-size:1.58vw}
+  .map-cues li {height:3.65vw;margin-bottom:.55vw;padding-inline:1.5vw;border-radius:1vw}
   .map-dots {width:10vw;bottom:1.7%}
   #world .route-bar {left:12.3%;bottom:1.7%;font-size:11px}
   #world .route-bar button {min-height:2.55em;padding-inline:.32em}
@@ -180,6 +200,38 @@ canvas{width:100%;display:block;touch-action:none}
   #world .fork {max-height:65vh;bottom:calc(1.7% + 6.2em);font-size:12px}
   #world #hand-note {top:calc(2% + 10.4vw)}
 }
+
+@media(max-height:540px) and (max-width:685px) and (orientation:landscape) {
+  .map-cues{width:33vw;font-size:1.9vw}
+  #world .route-bar {font-size:10px;grid-template-columns:1fr 1fr;left:11.5%;right:.8%}
+  #world .route-bar button {min-height:2.15em;padding:.15em}
+  #world .route-bar .camera-bar button {min-height:2.15em;padding:.15em}
+  #world .lower,#world .fork {bottom:calc(1.7% + 7.6em)}
+}
+@media(max-height:540px) and (orientation:landscape) and (min-width:550px){
+  .map-flat main {display:flex;padding:13vw 2vw 1vw}
+  .map-flat .map-cues{top:1vw;display:grid;grid-template-columns:1fr 1fr;gap:.6vw;width:61vw;font-size:1.55vw}
+  .map-flat .map-cues li{margin:0;height:4.8vw}
+  .map-flat aside {width:40vw;margin:0 0 0 2vw}
+  .map-flat #stage {width:50vw;max-width:98vh}
+  .map-flat .map-dots {width:8%;top:auto;bottom:1%}
+  .map-flat h1 {font-size:18px}
+  .map-flat p,.map-flat #date,.map-flat #reward,.map-flat header,.map-flat #action,.map-flat nav button{font-size:12px}
+}
+
+</style><style>
+@font-face{
+ font-family:"Abril Fatface";
+ font-style:normal;
+ font-weight:400;
+ font-display:swap;
+ src:url("AbrilFatface-Regular.ttf") format("truetype");
+}
+:root{
+ --abril:"Abril Fatface",Georgia,"Times New Roman",serif;
+ --ui:"Helvetica Neue",Arial,sans-serif;
+}
+
 
 </style></head>
 <body>
@@ -391,8 +443,8 @@ visit(0,'map');
     bodyMode=host!==w&&!!host.parent.document.querySelector('#bar #guide')&&!!host.parent.document.querySelector('iframe#site');
     modeButton=host.document.getElementById('mode-motion');
   }catch(e){}
-  d.documentElement.lang='zh-CN';
-  d.title='互动地图';
+  d.documentElement.lang='en';
+  d.title='Creative Journey Map';
   d.body.classList.add(lite?'map-flat':'map-world');
   // The three printed motifs share the proportions of the supplied layout.
   // No overlay participates in pointer, touch or gesture hit-testing.
@@ -405,16 +457,16 @@ visit(0,'map');
     '<svg viewBox="0 0 336 126" aria-hidden="true"><g fill="currentColor">'+
     '<path d="M30 41A28 28 0 0 1 84 23A27 27 0 0 1 120 17A29 29 0 0 1 175 32L178 32A27 27 0 0 1 224 34A26 26 0 0 1 258 40A26 26 0 0 1 308 56A26 26 0 1 1 296 105A26 26 0 0 1 246 105A30 30 0 0 1 228 110A26 26 0 0 1 178 99L169 98A29 29 0 0 1 116 100A30 30 0 0 1 97 94A29 29 0 0 1 42 95A29 29 0 1 1 30 41Z"/>'+
     '</g><g transform="translate(65,60)" fill="var(--map-pink)">'+petals+'</g></svg></div>'+
-    '<ol class="map-cues" aria-label="手势提示"></ol>'+
+    '<ol class="map-cues" aria-label="Gesture guide"></ol>'+
     '<svg class="map-dots" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true">'+dots+'</svg>';
   main.appendChild(art);
   var labels=[
-    ['五指张开','持续前进'],['握拳或垂手','停步'],
-    lite?['左右挥手','切换站点']:['指向并捏合','选择'],
-    lite?['两指捏合','打开书']:['左右挥手','书中翻页']
+    ['Open palm','Walk'],['Make a fist','Stop'],
+    lite?['Swipe','Move']:['Point & pinch','Select'],
+    lite?['Pinch','Open book']:['Swipe','Turn page']
   ];
-  var motion=[['举起手掌','前进'],['放下手掌','停步'],['向左挥手','上一站'],['向右挥手','下一站']];
-  var body=[['单臂侧伸','前进'],['收回手臂','停步'],['双臂举高','开合书'],['身体侧倾','翻页']];
+  var motion=[['Raise hand','Walk'],['Lower hand','Stop'],['Wave left','Go back'],['Wave right','Go ahead']];
+  var body=[['Extend arm','Walk'],['Lower arm','Stop'],['Both arms up','Book'],['Lean L or R','Turn page']];
   function updateHints(){
     var simple=false;
     try{simple=!!(host&&host.CapsuleCamera&&host.CapsuleCamera.active())}catch(e){}
@@ -433,85 +485,27 @@ visit(0,'map');
     watchMode.observe(host.document.body,{attributes:true,attributeFilter:['data-gestures']});
     w.addEventListener('pagehide',function(){watchMode.disconnect()},{once:true});
   }
-  var titles={
-    'The Kindergarten Chalkboard':'幼儿园的黑板','The Shores of Yushan Lake':'雨山湖畔',
-    'The Watercolor Pavilion':'水彩亭','The Ride to School':'骑车去上学',
-    'Draw with Chalk':'画粉笔画','Launch a Paper Boat':'放纸船','Paint in Watercolor':'画水彩','Ride to School':'骑车上学',
-    'The chalkboard under the rainbow is still blank. Pick a favorite color and make the first mark.':'彩虹下的黑板还是空的。挑一支喜欢的粉笔，画下第一笔。',
-    'I wanted to draw the hills, the blue water and the little pagoda. Can you guide a paper boat under the bridge?':'我想把山、湖水和小塔都画下来。你能让纸船穿过桥洞吗？',
-    'In primary school I loved copying watercolor paintings. Try letting two colors meet on the paper.':'小学时，我喜欢临摹水彩画。试着让两种颜色在纸上晕开。',
-    'My ride to school gave me ideas for sketches. My first art class was just around the bend.':'骑车上学的路上，常有我想画下的风景。拐过弯，就是我第一次上美术课的地方。',
-    '2009–2012 · Kindergarten':'2009–2012 · 幼儿园','Along the Way · Yushan Mountain':'途中 · 雨山',
-    '2012–2018 · Primary School':'2012–2018 · 小学','2018–2021 · Junior High / 2021–2024 · Senior High':'2018–2021 · 初中 / 2021–2024 · 高中',
-    'Pick a chalk color and draw on the board.':'选一种粉笔颜色，在黑板上画画。','Layer different colors to paint the hills and the lake.':'叠加不同的颜色，画出山和湖。',
-    'Finish drawing':'完成绘画','Replay':'再玩一次','Pop-Up Book':'立体书','Clear drawing':'清空画布','Back to map':'返回地图',
-    'Chalk Drawing':'粉笔画','Paper Boat':'纸船','Watercolor Sketch':'水彩画','Bike Ride Ticket':'骑行票',
-    'Map':'地图','Step Into This Scene':'进入场景','Visit the First Stop':'前往第一站','The Path I Drew':'我画过的路',
-    'My first doodles, the shores of Yushan Lake, a watercolor pavilion and the ride to school. Turn the pages and step into a memory.':'最初的涂鸦、雨山湖畔、水彩亭和骑车上学的路。翻开书页，走进记忆里的风景。',
-    'Follow the Ribbon':'沿彩带出发','Along the Ribbon':'沿彩带前行','A Journey in Four Pages':'四站旅程',
-    'CREATIVE JOURNEY MAP':'互动地图','Sound Off':'静音','Sound On':'有声',
-    'Gestures':'手势','Gestures On':'手势开','Motion':'挥手','Stop camera':'关闭相机','关闭摄像头':'关闭相机'
-  };
-  function translate(value){
-    if(Object.prototype.hasOwnProperty.call(titles,value))return titles[value];
-    return value.replace(/^Replay · (.+)$/,function(_,a){return '再玩 · '+(titles[a]||a)})
-      .replace(/^(Collected|Keepsake to find) · (.+)$/,function(_,a,b){return (a==='Collected'?'已收集':'待收集')+' · '+(titles[b]||b)})
-      .replace(/^(\d) keepsakes? in your book$/,'纪念品 $1 / 4')
-      .replace(/^(\d) \/ 4 keepsakes collected$/,'已收集 $1 / 4 件纪念品')
-      .replace(/^(.+) collected  ·  (\d)\/4$/,function(_,a,n){return '已收集'+(titles[a]||a)+' · '+n+'/4'});
-  }
-  function text(selector,value){var target=q(selector);if(target)target.textContent=value}
-  // Update only changed text nodes to preserve event listeners and styles on controls.
-  function localize(selector){
-    var nodes=d.querySelectorAll(selector);
-    function translateNode(n){
-      var t=n.textContent,zh=translate(t);
-      if(t!==zh)n.textContent=zh;
-    }
-    var changes=new MutationObserver(function(records){records.forEach(function(r){translateNode(r.target)})});
-    for(var n=0;n<nodes.length;n++){
-      translateNode(nodes[n]);
-      changes.observe(nodes[n],{childList:true});
-    }
-  }
-  if(lite){
-    text('aside header span','旅途手记');
-    localize('#date,#name,#copy,#action,#reward,#book-switch');
-    return;
-  }
+  if(lite)return;
   var footer=q('.route-bar'),move=q('.movement');
   footer.appendChild(q('.camera-bar'));
   footer.appendChild(q('.tools'));
   move.insertBefore(el('restart'),el('back'));
   footer.appendChild(move);
   q('.world-header').hidden=true;
-  q('.camera-bar').setAttribute('aria-label','切换视角');
-  footer.setAttribute('aria-label','旅程站点与操作');
-  var cameras={story:'故事',follow:'跟随',first:'第一人称',top:'俯视',fixed:'固定'};
-  Object.keys(cameras).forEach(function(key){text('[data-view="'+key+'"]',cameras[key])});
-  function stations(){
-    var items=d.querySelectorAll('#station-buttons button');
-    var names=['幼儿园','雨山湖','水彩亭','学校'];
-    for(var j=0;j<items.length;j++)if(items[j].lastChild.nodeType===3)items[j].lastChild.nodeValue=names[j];
+  footer.setAttribute('aria-label','Journey stops and controls');
+  el('book-open').setAttribute('aria-label','Pop-up book');
+  q('[data-view=top]').textContent='Overhead';
+  // Keep the full action labels available as the map changes on small screens.
+  var compact=w.matchMedia('(max-width: 760px), (orientation: portrait)');
+  function compactLabels(){
+    q('[data-view=first]').textContent=compact.matches?'POV':'First person';
+    q('[data-view=first]').setAttribute('aria-label','First person');
+    el('book-open').textContent=compact.matches?'Book':'Pop-up book';
+    el('restart').textContent=compact.matches?'Reset':'Restart';
   }
-  stations();
-  if(!el('station-buttons').children.length)new MutationObserver(stations).observe(el('station-buttons'),{childList:true});
-  text('#back','后退');text('#next','前进');text('#restart','回起点');
-  text('#fork-title','想从哪条路去湖边？');
-  text('[data-branch="ribbon"] strong','彩带路');text('[data-branch="ribbon"] span','沿着拼布小路走到湖边。');
-  text('[data-branch="flowers"] strong','花径');text('[data-branch="flowers"] span','从另一侧看看石桥。');
-  text('[data-branch="back"]','原路返回');
-  text('#book-close','合上书');text('#book-prev','上一页');text('#book-next','下一页');
-  text('#hand-title','手势操作');
-  text('.hand-poses > div:nth-child(1) h3','五指张开');
-  text('.hand-poses > div:nth-child(1) p','保持张掌，人物会连续行走。打开立体书后，左右挥手翻页。');
-  text('.hand-poses > div:nth-child(2) h3','握拳或放下手');
-  text('.hand-poses > div:nth-child(2) p','人物会停在当前位置。');
-  text('.hand-poses > div:nth-child(3) h3','两指捏合');
-  text('.hand-poses > div:nth-child(3) p','用食指指向目标，和拇指捏合选中。捏住移动可以画画。');
-  text('#hand-notice','请将一只手举到镜头前。画面仅在当前设备上处理，不会录制或上传。离开页面后摄像头会关闭。');
-  text('#hand-cancel','使用鼠标或触屏');text('#hand-start','开启摄像头');
-  localize('#book-open,#sound-toggle,#hand-toggle span,#stage-title,#activity-open,#book-count,#book-memento,#book-enter,#book-copy,#book-name,#book-date,.journal-head span,.hand-titlebar small,#journal-title');
+  compactLabels();
+  if(compact.addEventListener)compact.addEventListener('change',compactLabels);
+  else if(compact.addListener)compact.addListener(compactLabels);
   var scene=q('.scene-note'),activity=el('activity-open');
   function activeStop(){if(scene.hidden!==activity.hidden)scene.hidden=activity.hidden}
   activeStop();

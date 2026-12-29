@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN" translate="no">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1330">
-<title>History Capsules · 大屏版</title>
+<title>History Capsules · Wave controls</title><link rel="preload" as="font" type="font/ttf" crossorigin href="AbrilFatface-Regular.ttf">
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -61,33 +61,33 @@ iframe{width:100%;height:100%;display:block;border:0}
 @media(max-width:360px){.mark{display:none}.top{justify-content:center}.ribbon button{font-size:14px}}
 </style>
 <style>
-#viewer.print-view{--tint:#c8dff9;--text:#112f4d;--face:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--tint)}
+#viewer.print-view{--tint:#c8dff9;--text:#112f4d;--face:var(--ui);background:var(--tint)}
 #viewer.print-view[data-id=war]{--tint:#b20801;--text:#fff7e6}
 #viewer.print-view[data-id=map]{--tint:#c8e5f8;--text:#182044}
 #viewer.print-view #viewer-bar,#viewer.print-view .ribbon{background:var(--tint);color:var(--text);border:none;box-shadow:none}
 #viewer.print-view:not(.folded) #viewer-bar,#viewer.print-view .ribbon{padding:4px 2%;min-height:46px}
 #viewer.print-view[data-id=map]:not(.folded) #viewer-bar,#viewer.print-view[data-id=map] .ribbon{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 80' xmlns='http://www.w3.org/2000/svg' width='170' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.48' d='M0 0h170v80H0z'/%3E%3C/svg%3E")}
-#viewer.print-view #viewer-bar button,#viewer.print-view .ribbon button{border:none;border-radius:0;box-shadow:none;color:var(--text);font-family:var(--face);font-size:clamp(14px,1vw,23px);font-weight:650;background:none}
+#viewer.print-view #viewer-bar button,#viewer.print-view .ribbon button{border:none;border-radius:0;box-shadow:none;color:var(--text);font-family:var(--face);font-size:clamp(14px,1vw,23px);font-weight:500;background:none}
 #viewer.print-view #viewer-bar button:hover,#viewer.print-view .ribbon button:hover{background:var(--text);color:var(--tint)}
 #viewer.print-view #viewer-bar #tune-work{border:1px solid currentColor;border-radius:50%}
 #viewer.print-view .bar-note{border:none}
 #viewer.print-view .work-index,#viewer.print-view #work-hint,#viewer.print-view #work-title,#viewer.print-view #back-text,#viewer.print-view #viewer-list span,#viewer.print-view #viewer-next span:first-child,#viewer.print-view .hand-label,#viewer.print-view #work-week{display:none}
-#viewer.print-view .bar-note::after{content:var(--work);font:900 clamp(17px,1.45vw,36px)/1.2 "Songti SC",SimSun,serif;letter-spacing:.15em}
-#viewer.print-view[data-id=japan]{--work:"光影日本"}
-#viewer.print-view[data-id=war]{--work:"战争海报"}
-#viewer.print-view[data-id=map]{--work:"互动地图"}
+#viewer.print-view .bar-note::after{content:var(--work);font:400 clamp(21px,1.83vw,39px)/1.05 var(--abril);font-synthesis:none;white-space:nowrap;letter-spacing:0}
+#viewer.print-view[data-id=japan]{--work:"Japan in Focus"}
+#viewer.print-view[data-id=war]{--work:"War Posters"}
+#viewer.print-view[data-id=map]{--work:"Creative Journey Map"}
 #viewer.print-view #viewer-bar #viewer-hands[aria-pressed=true]{color:var(--tint);background:var(--text)}
 #viewer.print-view #viewer-hands i{outline:none}
 #viewer.print-view.folded #viewer-bar{opacity:.65;z-index:10}
-#viewer.print-view #viewer-hands::after{content:"开启手势"}
-#viewer.print-view #viewer-hands[aria-label*="otion"]::after,#viewer.print-view .ribbon #viewer-hands::after{content:"开启挥手"}
-#viewer.print-view #viewer-hands[aria-pressed=true]::after{content:"关闭相机"}
-#viewer.print-view #viewer-back::after{content:"返回"}
-#viewer.print-view #viewer-list::after{content:"作品"}
-#viewer.print-view #viewer-next::before{content:"下一件"}
-#viewer.print-view #work-record:not([hidden])::after{content:"展签"}
+#viewer.print-view #viewer-hands::after{content:"Gestures"}
+#viewer.print-view #viewer-hands[aria-label*="otion"]::after,#viewer.print-view .ribbon #viewer-hands::after{content:"Wave"}
+#viewer.print-view #viewer-hands[aria-pressed=true]::after{content:"Stop camera"}
+#viewer.print-view #viewer-back::after{content:"Back"}
+#viewer.print-view #viewer-list::after{content:"Works"}
+#viewer.print-view #viewer-next::before{content:"Next"}
+#viewer.print-view #work-record:not([hidden])::after{content:"Label"}
 #viewer.print-view #frame-mount iframe{background:var(--tint)}
-#viewer.print-view .ribbon .group:first-child:after{content:var(--work);margin-left:1.25em;font:900 1.25em/1.1 "Songti SC",SimSun,serif;letter-spacing:.1em}
+#viewer.print-view .ribbon .group:first-child:after{content:var(--work);margin-left:1.25em;font:400 clamp(21px,1.82vw,38px)/1.1 var(--abril);letter-spacing:0}
 @media(max-width:960px){
  #viewer.print-view #viewer-bar #viewer-hands{width:auto;min-width:36px}
  #viewer.print-view #viewer-hands i{position:static}
@@ -105,38 +105,87 @@ iframe{width:100%;height:100%;display:block;border:0}
 @media(max-width:470px){#viewer.print-view .bar-note::after{font-size:15px;letter-spacing:0}#viewer.print-view #viewer-bar #viewer-hands::after{display:none}}
 @media(max-width:355px){#viewer.print-view .bar-note::after{display:none}}
 
+#viewer.print-view #viewer-bar .bar-note{min-width:0;overflow:hidden}
+#viewer.print-view #viewer-bar .bar-note:after{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:720px){#viewer.print-view #viewer-bar .bar-note:after{font-size:clamp(16px,4vw,20px)}}
+@media(max-width:540px){#viewer.print-view[data-id=map]{--work:"Journey Map"}}
+@media(max-width:355px){#viewer.print-view #viewer-bar .bar-note:after{display:block;font-size:14px}}
+
+</style><style>
+
+html,body,.sub{font-family:Arial,"Helvetica Neue",sans-serif}
+h1,h2,.ribbon strong,#diagnosis h2,.eyebrow{font-family:"Abril Fatface",Georgia,serif;font-weight:400;letter-spacing:0}
+.eyebrow{font-size:clamp(16px,1.4vw,25px);line-height:1.15}
+.sub{letter-spacing:0;line-height:1.35}
+#diagnosis article{max-width:min(590px,94vw)}
+#diagnosis button{margin-top:10px}
+#diagnosis select{max-width:100%}
+#home .card h2{line-height:1.15;overflow-wrap:break-word}
+#home .card .sub{font-size:clamp(13px,1.02vw,20px)}
+@media(max-width:620px){
+  .mark{display:none}
+  .top{justify-content:center}
+  .top button,.top .pill,#help,.ribbon button{padding:6px 9px;font-size:13px}
+  #diagnosis article{padding:16px;margin:8px}
+  .ribbon button{margin-left:0}
+  #diagnosis button{font-size:14px;padding:7px 12px}
+  #works .card h2{font-size:clamp(16px,4.6vw,21px)}
+  #action{padding-inline:10px}
+}
+@media(max-width:390px){
+  .top button,.top .pill,#help,.ribbon button{font-size:12px;padding:5px 6px}
+  .cam i{margin-right:4px;width:7px;height:7px}
+  #diagnosis button{padding:7px;font-size:13px}
+  #home footer{display:block}
+  #home #action{margin-top:12px}
+}
+
+</style><style>
+@font-face{
+ font-family:"Abril Fatface";
+ font-style:normal;
+ font-weight:400;
+ font-display:swap;
+ src:url("AbrilFatface-Regular.ttf") format("truetype");
+}
+:root{
+ --abril:"Abril Fatface",Georgia,"Times New Roman",serif;
+ --ui:"Helvetica Neue",Arial,sans-serif;
+}
+
+
 </style></head>
 <body>
 <main id="home">
   <div class="top">
-    <div class="mark"><b>✧</b><span>THE TIME ARCHIVE</span></div>
-    <div class="group"><button id="help">相机检测</button><button class="cam" id="hands"><i></i><span class="hand-label">挥手</span></button><a class="pill" href="./?full=1&v=35">完整版 ↗</a></div>
+    <div class="mark"><b>✧</b><span>The Time Archive</span></div>
+    <div class="group"><button id="help">Camera check</button><button class="cam" id="hands"><i></i><span class="hand-label">Wave</span></button><a class="pill" href="./?full=1&v=36">Full site ↗</a></div>
   </div>
   <div>
-    <div class="intro"><div class="eyebrow">大屏版　 /　 05 WORKS</div><h1>History Capsules</h1><p>轻触封面进入作品。开启「挥手」后，可在镜头前左右挥手。</p></div>
-    <nav id="works" aria-label="互动作品">
-      <a class="card" href="#music"><span class="art" style="background-image:url(covers-music.jpg)"></span><span class="plate">Nº 01　/　05</span><h2>RIOT FM<span class="sub">音乐可视化　↗</span></h2></a><a class="card" href="#garden"><span class="art" style="background-image:url(covers-garden.jpg)"></span><span class="plate">Nº 02　/　05</span><h2>Bloom Atlas<span class="sub">花园与牧场　↗</span></h2></a><a class="card" href="#map"><span class="art" style="background-image:url(covers-map.jpg)"></span><span class="plate">Nº 03　/　05</span><h2>Creative Journey Map<span class="sub">创作启蒙地图　↗</span></h2></a><a class="card" href="#war"><span class="art" style="background-image:url(rooms-war-poster01.jpg)"></span><span class="plate">Nº 04　/　05</span><h2>War Posters<span class="sub">战争海报　↗</span></h2></a><a class="card" href="#japan"><span class="art" style="background-image:url(rooms-japan-before-07.jpg)"></span><span class="plate">Nº 05　/　05</span><h2>Japan in Focus<span class="sub">光影日本　↗</span></h2></a>
+    <div class="intro"><div class="eyebrow">Five interactive works</div><h1>History Capsules</h1><p>Tap a cover to enter. Choose Wave to control the work by waving left or right.</p></div>
+    <nav id="works" aria-label="Interactive works">
+      <a class="card" href="#music"><span class="art" style="background-image:url(covers-music.jpg)"></span><span class="plate">Nº 01 / 05</span><h2>RIOT FM<span class="sub">Music in motion ↗</span></h2></a><a class="card" href="#garden"><span class="art" style="background-image:url(covers-garden.jpg)"></span><span class="plate">Nº 02 / 05</span><h2>Bloom Atlas<span class="sub">Garden and pasture ↗</span></h2></a><a class="card" href="#map"><span class="art" style="background-image:url(covers-map.jpg)"></span><span class="plate">Nº 03 / 05</span><h2>Creative Journey Map<span class="sub">A pop-up journey ↗</span></h2></a><a class="card" href="#war"><span class="art" style="background-image:url(rooms-war-poster01.jpg)"></span><span class="plate">Nº 04 / 05</span><h2>War Posters<span class="sub">Brush and reveal ↗</span></h2></a><a class="card" href="#japan"><span class="art" style="background-image:url(rooms-japan-before-07.jpg)"></span><span class="plate">Nº 05 / 05</span><h2>Japan in Focus<span class="sub">Explore by flashlight ↗</span></h2></a>
     </nav>
   </div>
-  <footer><p id="hint">触屏可直接使用。摄像头画面只在本机处理。</p><button id="action">随机抽取　✧</button></footer>
+  <footer><p id="hint">Touch works without a camera. Video stays on this device.</p><button id="action">Draw a capsule ✧</button></footer>
 </main>
 <section id="viewer" hidden>
   <nav class="ribbon">
-    <div class="group"><button id="back">← 作品</button><strong id="work-title"></strong></div><span id="work-hint"></span>
-    <div class="group"><button class="cam" id="viewer-hands"><i></i><span class="hand-label">挥手</span></button><button id="next">下一件 →</button></div>
+    <div class="group"><button id="back">← Works</button><strong id="work-title"></strong></div><span id="work-hint"></span>
+    <div class="group"><button class="cam" id="viewer-hands"><i></i><span class="hand-label">Wave</span></button><button id="next">Next →</button></div>
   </nav>
   <div id="frame-mount"></div>
-  <div id="arrival" role="status" hidden><p id="msg"></p><button id="retry">重新加载</button> <a class="pill" id="direct">单独打开 ↗</a></div>
+  <div id="arrival" role="status" hidden><p id="msg"></p><button id="retry">Retry</button> <a class="pill" id="direct">Open directly ↗</a></div>
 </section>
 <div id="camera-notice" hidden role="status"></div>
 <div id="diagnosis" hidden role="dialog" aria-labelledby="diag-title" aria-modal="true">
-  <article><h2 id="diag-title">相机检测</h2>
-  <p>允许使用相机后，可在这里检查画面。返回作品后左右挥手，每次停顿一秒。地图还可以在镜头前举起张开的手掌前进，放下停步。此模式不识别捏合。</p>
+  <article><h2 id="diag-title">Camera check</h2>
+  <p>Allow camera access to preview the picture. Wave left or right and pause for a second between waves. On the map, raise an open palm to walk and lower it to stop. Wave mode does not detect pinches.</p>
   <strong id="result" role="status"></strong>
   <video id="preview" hidden playsinline muted autoplay></video>
-  <select id="device" hidden aria-label="选择摄像头"></select>
-  <p>如未获得权限，请在希沃系统的应用权限和浏览器的网站设置里允许使用摄像头。若系统相机也看不到画面，请检查摄像头连接或隐私挡板。测试后请关闭相机应用。</p>
-  <button id="start-test">测试摄像头</button> <button id="dismiss">返回作品</button></article>
+  <select id="device" hidden aria-label="Choose camera"></select>
+  <p>Allow the camera in both the display settings and the browser site permissions. If the camera app also shows no picture, check the connection and privacy shutter. Close the camera app after testing.</p>
+  <button id="start-test">Test camera</button> <button id="dismiss">Back to works</button></article>
 </div>
 <script>window.CAPSULE_MOTION=true;</script>
 <script>/* A user-initiated, on-device motion fallback for browsers without the hand tracker.
@@ -261,7 +310,7 @@ function motionPalm(){
   var lastTuning, trackedPhase, lastInput = 0;
   var first = true, samples = [], point = null, pause = 0, owner, seen = false;
   var bounds, cadence = 64, recovering = false, rest = null;
-  function tr(en, zh) { return /^zh/i.test(d.documentElement.lang || '') ? zh : en; }
+  
   function id(key, doc) { return (doc || d).getElementById(key); }
   function frame() {
     var mount = id('frame-mount');
@@ -275,12 +324,12 @@ function motionPalm(){
   }
   function help() {
     switch (room()) {
-      case 'war': return tr('Move slowly to paint. Wave across the camera to change posters.', '慢移涂抹，左右挥手换海报。');
-      case 'japan': return tr('Move to aim the light. Wave across the camera to change prints.', '移动控制光斑，左右挥手换图。');
-      case 'map': return tr('Raise an open hand to walk. Lower to stop. Or wave left or right.', '五指张开举起前进，放下停步。也可左右挥手。');
-      case 'garden': return tr('Wave right for butterflies or left for rain.', '向右挥手放蝴蝶，向左挥手下雨。');
-      case 'music': return tr('Wave left or right to switch scenes.', '左右挥手切换场景。');
-      default: return tr('Wave left or right, then pause before the next gesture.', '左右挥手操作，停一下再挥手。');
+      case 'war': return 'Move slowly to paint. Wave across the camera to change posters.';
+      case 'japan': return 'Move to aim the light. Wave across the camera to change prints.';
+      case 'map': return 'Raise an open hand to walk. Lower to stop. Or wave left or right.';
+      case 'garden': return 'Wave right for butterflies or left for rain.';
+      case 'music': return 'Wave left or right to switch scenes.';
+      default: return 'Wave left or right, then pause before the next gesture.';
     }
   }
   function notice(text) {
@@ -298,8 +347,8 @@ function motionPalm(){
   function running() { return mode === 'ready' || mode === 'permission' || mode === 'loading'; }
   function paint(button, nested) {
     if (!button) return;
-    var label = running() ? tr('Stop camera', '关闭摄像头') : tr('Motion', '挥手');
-    var title = running() ? label : tr('Enable camera for simple motion gestures', '开启摄像头，使用简易挥手手势');
+    var label = running() ? 'Stop camera' : 'Wave';
+    var title = running() ? label : 'Enable camera for simple motion gestures';
     button.setAttribute('data-state', mode);
     button.setAttribute('aria-pressed', String(running()));
     button.setAttribute('aria-label', title);
@@ -318,9 +367,9 @@ function motionPalm(){
     var doc = child(frame()), on = mode === 'ready', title = help();
     var hint = id('hint'), invite = id('invite-text'), work = id('work-hint');
     if (hint && d.body.getAttribute('data-phase') === 'idle') hint.textContent = on ?
-      tr('Tap or wave across the camera to draw a capsule', '点击或左右挥手抽取扭蛋') :
-      tr('Draw a capsule, then tap it to enter', '抽出扭蛋后，点击球体进入作品');
-    if (invite) invite.textContent = on ? tr('Tap or wave to enter', '点击或挥手进入') : tr('Tap the capsule to enter', '点击扭蛋进入作品');
+      'Tap or wave across the camera to draw a capsule' :
+      'Draw a capsule, then tap it to enter';
+    if (invite) invite.textContent = on ? 'Tap or wave to enter' : 'Tap the capsule to enter';
     if (room() && work) {
       if (work.textContent !== work._motionHelp) work._beforeMotion = work.textContent;
       if (on) work.textContent = work._motionHelp = title;
@@ -574,19 +623,19 @@ function motionPalm(){
   function reason(name) {
     switch (name) {
       case 'NotAllowedError': case 'PermissionDeniedError': case 'SecurityError':
-        return tr('Allow camera access in the device and site settings, then tap Motion again. Touch also works.', '请在系统和网站设置中允许相机权限，再点“挥手”重试。也可以直接触屏。');
+        return 'Allow camera access in the device and site settings, then tap Wave again. Touch also works.';
       case 'NotFoundError': case 'DevicesNotFoundError':
-        return tr('No camera found. Connect a camera to the device running this browser, then retry.', '未检测到摄像头。请把摄像头连接到运行浏览器的设备后重试。');
+        return 'No camera found. Connect a camera to the device running this browser, then retry.';
       case 'NotReadableError': case 'TrackStartError': case 'AbortError':
-        return tr('Camera busy or disconnected. Close other camera apps, check the connection and retry.', '摄像头被占用或连接中断。关闭其他相机应用，检查连接后重试。');
+        return 'Camera busy or disconnected. Close other camera apps, check the connection and retry.';
       case 'Insecure':
-        return tr('Open the HTTPS website to use the camera.', '请通过 HTTPS 网址打开网页以使用摄像头。');
+        return 'Open the HTTPS website to use the camera.';
       case 'Unsupported':
-        return tr('This browser has no camera access. Use touch, or open the site in Chrome or Edge on a computer with a camera.', '当前浏览器不提供相机接口。请使用触屏，或在带摄像头的电脑上用 Chrome 或 Edge 打开。');
+        return 'This browser has no camera access. Use touch, or open the site in Chrome or Edge on a computer with a camera.';
       case 'Timeout':
-        return tr('No camera response. Check camera permissions for this browser, then tap Motion to retry.', '摄像头没有响应。请检查浏览器的相机权限，再点“挥手”重试。');
+        return 'No camera response. Check camera permissions for this browser, then tap Wave to retry.';
       default:
-        return tr('No camera image. Try Chrome or Edge on a computer with a camera, or use touch.', '没有收到相机画面。请在带摄像头的电脑上用 Chrome 或 Edge 打开，或使用触屏。');
+        return 'No camera image. Try Chrome or Edge on a computer with a camera, or use touch.';
     }
   }
   function start() {
@@ -602,7 +651,7 @@ function motionPalm(){
       if (task !== session || d.hidden) { release(s); return; }
       stream = s; mode = 'loading'; refresh();
       w.clearTimeout(deadline);
-      notice(tr('Starting camera…', '正在开启摄像头…'));
+      notice('Starting camera…');
       deadline = w.setTimeout(function () { fail({name:'VideoError'}); }, 12000);
       try {
         var track = s.getVideoTracks && s.getVideoTracks()[0];
@@ -633,14 +682,14 @@ function motionPalm(){
             var data = ctx.getImageData(0, 0, W, H).data;
             if (mode !== 'ready') {
               w.clearTimeout(deadline); mode = 'ready'; pause = now + 350; refresh();
-              notice(tr('Motion on. ', '已开启挥手模式。') + help());
+              notice('Wave controls on. ' + help());
             }
             sample(data, now);
           } catch (err) { fail(err); }
         }, 64);
       } catch (err) { fail(err); }
     }
-    mode = 'permission'; refresh(); notice(tr('Allow camera access. Tap again to cancel.', '请允许相机权限。再次点击可取消。'));
+    mode = 'permission'; refresh(); notice('Allow camera access. Tap again to cancel.');
     deadline = w.setTimeout(function () { fail({name:'Timeout'}); }, 35000);
     var opts = {audio:false, video:w.motionInput?{deviceId:{exact:w.motionInput}}:true};
     try {
@@ -676,7 +725,7 @@ function motionPalm(){
     w.setTimeout(function () {
       motion = true; attach(frame()); refresh();
       if(hadStream&&!d.hidden){start();return}
-      notice(tr('Hand tracking unavailable. Tap Motion to try simple waves instead.', '完整手势识别不可用。点“挥手”可尝试简易模式。'));
+      notice('Hand tracking unavailable. Tap Wave to try simple waves instead.');
     }, 0);
     return true;
   }
@@ -695,7 +744,7 @@ function motionPalm(){
 </script>
 <script>
 (function(){
-  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=35", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=35&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=35&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
+  var works=[["music", "RIOT FM", "Music in motion", "covers-music.jpg", "rooms-music.html?v=28", "Tap Play, then choose a scene.", "#app"], ["garden", "Bloom Atlas", "Garden and pasture", "covers-garden.jpg", "rooms-garden.html?v=28", "Tap to plant flowers or change themes.", "#studio"], ["map", "Creative Journey Map", "A pop-up journey", "covers-map.jpg", "map-lite.html?v=36", "Tap a number to open the pop-up book.", "#stage"], ["war", "War Posters", "Brush and reveal", "rooms-war-poster01.jpg", "rooms-prints.html?v=36&kind=war&board=1", "Drag to brush. Use the arrows to change posters.", "#art,#before"], ["japan", "Japan in Focus", "Explore by flashlight", "rooms-japan-before-07.jpg", "rooms-prints.html?v=36&kind=japan&board=1", "Drag the light. Use the arrows to change prints.", "#art,#before"]], current='', serial=0, timer;
   function el(id){return document.getElementById(id)}
   function lookup(id){for(var i=0;i<works.length;i++)if(works[i][0]===id)return i;return -1}
   function render(){
@@ -707,13 +756,13 @@ function motionPalm(){
     viewer.setAttribute('data-id',current);
     el('arrival').hidden=true;
     window.CapsuleCamera.refresh();
-    if(n<0){document.title='History Capsules · 大屏版';return}
+    if(n<0){document.title='History Capsules · Wave controls';return}
     var work=works[n],frame=document.createElement('iframe'),url=work[4];
     document.title=work[1]+' · History Capsules';
     el('work-title').textContent=work[1];el('work-hint').textContent=work[5];
     el('direct').href=url;
-    el('arrival').hidden=false;el('msg').textContent='正在打开 '+work[1]+'…';
-    function error(){if(gen===serial){el('arrival').hidden=false;el('msg').textContent='暂时没有载入作品。请检查网络后重试，或单独打开。'}}
+    el('arrival').hidden=false;el('msg').textContent='Opening '+work[1]+'…';
+    function error(){if(gen===serial){el('arrival').hidden=false;el('msg').textContent='Check your connection and try again, or open the work directly.'}}
     timer=setTimeout(error,13000);
     frame.title=work[1];frame.setAttribute('allow','camera; fullscreen; autoplay');frame.setAttribute('allowfullscreen','');
     frame.onload=function(){
@@ -742,11 +791,11 @@ function motionPalm(){
   window.onMotionState=function(state,stream){
     if(el('diagnosis').hidden)return;
     var md=navigator.mediaDevices, msg, active=/^(permission|loading|ready)$/.test(state);
-    el('start-test').textContent=active?'关闭摄像头':'测试摄像头';
+    el('start-test').textContent=active?'Stop camera':'Test camera';
     if(state!=='ready')removePreview();
-    if(window.isSecureContext===false)msg='请使用 HTTPS 网址。';
+    if(window.isSecureContext===false)msg='Open the HTTPS link to use the camera.';
     else if(state==='ready'){
-      msg='已收到画面。返回作品后，挥手模式会保持开启。';
+      msg='Camera ready. Wave controls stay on when you return.';
       if(stream&&'srcObject' in preview&&preview.srcObject!==stream){
         preview.muted=true;preview.srcObject=stream;preview.hidden=false;
         var play=preview.play();if(play&&play.catch)play.catch(function(){preview.hidden=true});
@@ -757,7 +806,7 @@ function motionPalm(){
           for(var i=0;i<devices.length;i++){
             var v=devices[i];
             if(v.kind==='videoinput'&&v.deviceId){
-              var option=new Option(v.label||'摄像头 '+(select.options.length+1),v.deviceId);
+              var option=new Option(v.label||'Camera '+(select.options.length+1),v.deviceId);
               select.add(option);if(v.deviceId===current)option.selected=true;
             }
           }
@@ -765,11 +814,11 @@ function motionPalm(){
         },function(){});
       }
     }
-    else if(state==='permission')msg='请允许浏览器使用摄像头。';
-    else if(state==='loading')msg='正在等待画面…';
+    else if(state==='permission')msg='Allow this browser to use the camera.';
+    else if(state==='loading')msg='Waiting for video…';
     else if(state==='error')msg=el('camera-notice').textContent;
-    else if((md&&md.getUserMedia)||navigator.getUserMedia||navigator.webkitGetUserMedia||navigator.mozGetUserMedia)msg='浏览器支持请求摄像头。点击「测试摄像头」检查画面。';
-    else msg='此浏览器未开放摄像头接口。请换用有相机权限的浏览器，或使用触屏。';
+    else if((md&&md.getUserMedia)||navigator.getUserMedia||navigator.webkitGetUserMedia||navigator.mozGetUserMedia)msg='Choose Test camera to see a preview.';
+    else msg='Camera unavailable. Use touch or try a browser with camera access.';
     el('result').textContent=msg;
   };
   el('start-test').onclick=function(){window.CapsuleCamera.toggle()};
@@ -788,7 +837,7 @@ function motionPalm(){
 (function(){
  var viewer=document.getElementById('viewer');
  if(!viewer)return;
- var keys={japan:'光影日本',war:'战争海报',map:'互动地图'};
+ var keys={japan:true,war:true,map:true};
  function mark(){
    var key=viewer.getAttribute('data-id');
    viewer.classList.toggle('print-view',!!keys[key]);
