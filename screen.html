@@ -192,13 +192,13 @@ function motionPalm(){
     var hand=count>=62&&count<mask.length*.34&&spreadFingers(mask,width,height,area);
     if(prev&&now-last>410)clear();
     if(!hand){
-      if(prev&&now-last>=160)clear();
+      if(prev&&now-last>=135)clear();
       return walking;
     }
     if(prev&&Math.hypot(prev.x-hand.x,prev.y-hand.y)>Math.max(hand.size*.75,width*.045))clear();
     if(!prev)since=now;
     prev=hand;last=now;
-    if(now-since>=195){
+    if(now-since>=[105,62,48][sensitivity()]){
       walking=true;
       move('walk');
     }
@@ -650,7 +650,7 @@ function motionPalm(){
 </script>
 <script>
 (function(){
-  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=33", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=28&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=28&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
+  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=34", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=28&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=28&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
   function el(id){return document.getElementById(id)}
   function lookup(id){for(var i=0;i<works.length;i++)if(works[i][0]===id)return i;return -1}
   function render(){

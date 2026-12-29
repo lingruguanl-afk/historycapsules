@@ -123,7 +123,7 @@ function halt(){
 }
 function stride(){
  var now=Date.now();
- if(mode!=='map'||document.hidden||now-lastPalm>=440){halt();return}
+ if(mode!=='map'||document.hidden||now-lastPalm>=530){halt();return}
  progress+=Math.min(100,Math.max(0,now-lastTick))/3000;
  lastTick=now;
  if(progress>=1){
