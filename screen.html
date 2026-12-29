@@ -277,6 +277,11 @@ iframe{width:100%;height:100%;display:block;border:0}
         if (dx < -.09 || dx > bounds.width + .09 ||
             dy < -.11 || dy > bounds.height + .11) continue;
       }
+      if (bounds && bounds.hall) {
+        // Prefer activity at the display over passers-by at the edges.
+        var distance = Math.abs(dx / bounds.width - .5);
+        score /= 1 + 4.5 * distance * distance;
+      }
       if (point) {
         dx = x / W - (1 - point.x); dy = y / H - point.y;
         score /= 1 + 12 * (dx * dx + dy * dy);
