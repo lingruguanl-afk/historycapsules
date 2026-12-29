@@ -41,7 +41,15 @@ a{color:#71382f}
 @media(max-width:1030px){.brand{display:none}#info{align-items:flex-start;flex-direction:column;gap:1px}}
 @media(max-width:720px){.columns{display:block}.lead{margin-top:1em}#bar{flex-wrap:wrap;gap:6px;padding:7px 12px}#info{flex-basis:100%;display:grid;grid-template-columns:auto 1fr;gap:8px}#cue{font-size:13px}#state{font-size:13px}#bar button{flex:1;font-size:14px;min-height:35px;padding:4px 9px}dialog{padding:14px 18px}}
 </style>
-</head>
+<style>
+body[data-work=japan],body[data-work=map]{--paper:#e4f3ff;--em:#173752}
+body[data-work=war]{--paper:#fff5e9;--em:#9a1007}
+body[data-work] #bar{background:var(--paper,#f9efd8);border-color:var(--em,#baaa88)}
+body[data-work] .brand,body[data-work] #state:not([data-on]){color:var(--em,#863427)}
+body[data-work] #start:not([aria-pressed=true]){background:var(--em,#173c38);border-color:transparent}
+body[data-work] #guide{color:var(--em,inherit);border-color:var(--em,#bdb297)}
+
+</style></head>
 <body>
 <header id="bar">
  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.1" aria-hidden="true">
@@ -74,7 +82,7 @@ a{color:#71382f}
    <p>侧倾时让一侧肩膀低一些。每次翻页或举起双臂后，回正、放下手臂再做下一次。</p>
   </div>
  </div>
- <footer><a id="original" href="./?v=34#map">切回手势版</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe 许可</a></footer>
+ <footer><a id="original" href="./?v=35#map">切回手势版</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe 许可</a></footer>
 </dialog>
 <script>
 // Track one visitor by the shoulder line, without requiring hips or feet.
@@ -339,7 +347,7 @@ function bodyControl(site){
  let session=0,stream=null,worker=null,ready=false,active=false,bytes=0;
  let busy=false,raf=0,lastTime=-1,lastResult=0,sent=0,deadline=0;
  let chosen='',failed=false,room='';
- site.src='index.html?gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ site.src='index.html?v=35&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
  function label(a,b,on=false){
    if(state.textContent!==a)state.textContent=a;
    if(cue.textContent!==b)cue.textContent=b;
@@ -348,9 +356,9 @@ function bodyControl(site){
  function current(){
    const ctx=controller.context();
    if(ctx.room&&room!==ctx.room){
-     room=ctx.room;
+     room=ctx.room;document.body.dataset.work=room;
      const hash=names.includes(room)?'#'+room:'';
-     id('original').href='./?v=34'+hash;
+     id('original').href='./?v=35'+hash;
      history.replaceState(null,'',location.pathname+location.search+hash);
      if(ctx.host)ctx.host.body.dataset.gestures=ready?'ready':'off';
    }

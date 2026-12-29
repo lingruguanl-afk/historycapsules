@@ -60,12 +60,57 @@ iframe{width:100%;height:100%;display:block;border:0}
 @media(max-width:620px){.ribbon strong,.mark span{display:none}.ribbon{padding:0 10px}#help{padding:7px 10px}.top{font-size:14px}.mark b{margin:0}.intro p{font-size:13px}.group>*+*{margin-left:5px}#camera-notice{font-size:15px}h2{font-size:20px}.top button,.pill{padding:7px 10px}}
 @media(max-width:360px){.mark{display:none}.top{justify-content:center}.ribbon button{font-size:14px}}
 </style>
-</head>
+<style>
+#viewer.print-view{--tint:#c8dff9;--text:#112f4d;--face:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--tint)}
+#viewer.print-view[data-id=war]{--tint:#b20801;--text:#fff7e6}
+#viewer.print-view[data-id=map]{--tint:#c8e5f8;--text:#182044}
+#viewer.print-view #viewer-bar,#viewer.print-view .ribbon{background:var(--tint);color:var(--text);border:none;box-shadow:none}
+#viewer.print-view:not(.folded) #viewer-bar,#viewer.print-view .ribbon{padding:4px 2%;min-height:46px}
+#viewer.print-view[data-id=map]:not(.folded) #viewer-bar,#viewer.print-view[data-id=map] .ribbon{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 80' xmlns='http://www.w3.org/2000/svg' width='170' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.48' d='M0 0h170v80H0z'/%3E%3C/svg%3E")}
+#viewer.print-view #viewer-bar button,#viewer.print-view .ribbon button{border:none;border-radius:0;box-shadow:none;color:var(--text);font-family:var(--face);font-size:clamp(14px,1vw,23px);font-weight:650;background:none}
+#viewer.print-view #viewer-bar button:hover,#viewer.print-view .ribbon button:hover{background:var(--text);color:var(--tint)}
+#viewer.print-view #viewer-bar #tune-work{border:1px solid currentColor;border-radius:50%}
+#viewer.print-view .bar-note{border:none}
+#viewer.print-view .work-index,#viewer.print-view #work-hint,#viewer.print-view #work-title,#viewer.print-view #back-text,#viewer.print-view #viewer-list span,#viewer.print-view #viewer-next span:first-child,#viewer.print-view .hand-label,#viewer.print-view #work-week{display:none}
+#viewer.print-view .bar-note::after{content:var(--work);font:900 clamp(17px,1.45vw,36px)/1.2 "Songti SC",SimSun,serif;letter-spacing:.15em}
+#viewer.print-view[data-id=japan]{--work:"光影日本"}
+#viewer.print-view[data-id=war]{--work:"战争海报"}
+#viewer.print-view[data-id=map]{--work:"互动地图"}
+#viewer.print-view #viewer-bar #viewer-hands[aria-pressed=true]{color:var(--tint);background:var(--text)}
+#viewer.print-view #viewer-hands i{outline:none}
+#viewer.print-view.folded #viewer-bar{opacity:.65;z-index:10}
+#viewer.print-view #viewer-hands::after{content:"开启手势"}
+#viewer.print-view #viewer-hands[aria-label*="otion"]::after,#viewer.print-view .ribbon #viewer-hands::after{content:"开启挥手"}
+#viewer.print-view #viewer-hands[aria-pressed=true]::after{content:"关闭相机"}
+#viewer.print-view #viewer-back::after{content:"返回"}
+#viewer.print-view #viewer-list::after{content:"作品"}
+#viewer.print-view #viewer-next::before{content:"下一件"}
+#viewer.print-view #work-record:not([hidden])::after{content:"展签"}
+#viewer.print-view #frame-mount iframe{background:var(--tint)}
+#viewer.print-view .ribbon .group:first-child:after{content:var(--work);margin-left:1.25em;font:900 1.25em/1.1 "Songti SC",SimSun,serif;letter-spacing:.1em}
+@media(max-width:960px){
+ #viewer.print-view #viewer-bar #viewer-hands{width:auto;min-width:36px}
+ #viewer.print-view #viewer-hands i{position:static}
+}
+@media(max-width:520px){#viewer.print-view .ribbon .group:first-child:after{display:none}}
+@media(max-width:720px){
+ #viewer.print-view:not(.folded) #viewer-bar{display:flex;padding-inline:6px}
+ #viewer.print-view .bar-note{display:flex;flex:1;padding:0}
+ #viewer.print-view #viewer-list::after,#viewer.print-view #viewer-next::before,#viewer.print-view #work-record::after{display:none}
+ #viewer.print-view #viewer-bar #viewer-hands{width:auto;min-width:34px}
+ #viewer.print-view #viewer-hands::after{font-size:12px}
+ #viewer.print-view #viewer-hands i{display:none}
+ #viewer.print-view #viewer-back::after{display:none}
+}
+@media(max-width:470px){#viewer.print-view .bar-note::after{font-size:15px;letter-spacing:0}#viewer.print-view #viewer-bar #viewer-hands::after{display:none}}
+@media(max-width:355px){#viewer.print-view .bar-note::after{display:none}}
+
+</style></head>
 <body>
 <main id="home">
   <div class="top">
     <div class="mark"><b>✧</b><span>THE TIME ARCHIVE</span></div>
-    <div class="group"><button id="help">相机检测</button><button class="cam" id="hands"><i></i><span class="hand-label">挥手</span></button><a class="pill" href="./?full=1">完整版 ↗</a></div>
+    <div class="group"><button id="help">相机检测</button><button class="cam" id="hands"><i></i><span class="hand-label">挥手</span></button><a class="pill" href="./?full=1&v=35">完整版 ↗</a></div>
   </div>
   <div>
     <div class="intro"><div class="eyebrow">大屏版　 /　 05 WORKS</div><h1>History Capsules</h1><p>轻触封面进入作品。开启「挥手」后，可在镜头前左右挥手。</p></div>
@@ -650,7 +695,7 @@ function motionPalm(){
 </script>
 <script>
 (function(){
-  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=34", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=28&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=28&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
+  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=35", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=35&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=35&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
   function el(id){return document.getElementById(id)}
   function lookup(id){for(var i=0;i<works.length;i++)if(works[i][0]===id)return i;return -1}
   function render(){
@@ -739,4 +784,18 @@ function motionPalm(){
   window.addEventListener('hashchange',render);render();
 })();
 </script>
-</body></html>
+<script>
+(function(){
+ var viewer=document.getElementById('viewer');
+ if(!viewer)return;
+ var keys={japan:'光影日本',war:'战争海报',map:'互动地图'};
+ function mark(){
+   var key=viewer.getAttribute('data-id');
+   viewer.classList.toggle('print-view',!!keys[key]);
+
+ }
+ mark();
+ new MutationObserver(mark).observe(viewer,{attributes:true,attributeFilter:['data-id']});
+})();
+
+</script></body></html>
