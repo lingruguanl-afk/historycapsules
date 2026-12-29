@@ -127,7 +127,7 @@ dialog{overflow:auto}
    <p>To lean, drop one shoulder. Stand upright with both arms down between gestures.</p>
   </div>
  </div>
- <footer><a id="original" href="./?v=36#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
+ <footer><a id="original" href="./?v=37#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
 </dialog>
 <script>
 // Track one visitor by the shoulder line, without requiring hips or feet.
@@ -392,7 +392,7 @@ function bodyControl(site){
  let session=0,stream=null,worker=null,ready=false,active=false,bytes=0;
  let busy=false,raf=0,lastTime=-1,lastResult=0,sent=0,deadline=0;
  let chosen='',failed=false,room='';
- site.src='index.html?v=36&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ site.src='index.html?v=37&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
  function label(a,b,on=false){
    if(state.textContent!==a)state.textContent=a;
    if(cue.textContent!==b)cue.textContent=b;
@@ -403,7 +403,7 @@ function bodyControl(site){
    if(ctx.room&&room!==ctx.room){
      room=ctx.room;document.body.dataset.work=room;
      const hash=names.includes(room)?'#'+room:'';
-     id('original').href='./?v=36'+hash;
+     id('original').href='./?v=37'+hash;
      history.replaceState(null,'',location.pathname+location.search+hash);
      if(ctx.host)ctx.host.body.dataset.gestures=ready?'ready':'off';
    }

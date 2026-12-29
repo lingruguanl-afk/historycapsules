@@ -154,6 +154,12 @@ h1,h2,.ribbon strong,#diagnosis h2,.eyebrow{font-family:"Abril Fatface",Georgia,
 }
 
 
+</style><style>
+#viewer[data-id=music] .viewer-bar,#viewer[data-id=music] .ribbon{background:#0c0a10;color:#fff2d9;border-bottom:1px solid #fff2d930}
+#viewer[data-id=music] .viewer-bar button,#viewer[data-id=music] .ribbon button{color:#fff2d9}
+#viewer[data-id=music] #work-title{color:#deff22;font-family:"Abril Fatface",Georgia,serif;font-weight:400;letter-spacing:0}
+#viewer[data-id=music] #work-hint{color:#dfd6c3}
+#viewer[data-id=music] .work-index{color:#ff5588}
 </style></head>
 <body>
 <main id="home">
@@ -744,7 +750,7 @@ function motionPalm(){
 </script>
 <script>
 (function(){
-  var works=[["music", "RIOT FM", "Music in motion", "covers-music.jpg", "rooms-music.html?v=28", "Tap Play, then choose a scene.", "#app"], ["garden", "Bloom Atlas", "Garden and pasture", "covers-garden.jpg", "rooms-garden.html?v=28", "Tap to plant flowers or change themes.", "#studio"], ["map", "Creative Journey Map", "A pop-up journey", "covers-map.jpg", "map-lite.html?v=36", "Tap a number to open the pop-up book.", "#stage"], ["war", "War Posters", "Brush and reveal", "rooms-war-poster01.jpg", "rooms-prints.html?v=36&kind=war&board=1", "Drag to brush. Use the arrows to change posters.", "#art,#before"], ["japan", "Japan in Focus", "Explore by flashlight", "rooms-japan-before-07.jpg", "rooms-prints.html?v=36&kind=japan&board=1", "Drag the light. Use the arrows to change prints.", "#art,#before"]], current='', serial=0, timer;
+  var works=[["music", "RIOT FM", "Music in motion", "covers-music.jpg", "rooms-music.html?v=37", "Tap Play, then choose a scene.", "#app"], ["garden", "Bloom Atlas", "Garden and pasture", "covers-garden.jpg", "rooms-garden.html?v=28", "Tap to plant flowers or change themes.", "#studio"], ["map", "Creative Journey Map", "A pop-up journey", "covers-map.jpg", "map-lite.html?v=36", "Tap a number to open the pop-up book.", "#stage"], ["war", "War Posters", "Brush and reveal", "rooms-war-poster01.jpg", "rooms-prints.html?v=36&kind=war&board=1", "Drag to brush. Use the arrows to change posters.", "#art,#before"], ["japan", "Japan in Focus", "Explore by flashlight", "rooms-japan-before-07.jpg", "rooms-prints.html?v=36&kind=japan&board=1", "Drag the light. Use the arrows to change prints.", "#art,#before"]], current='', serial=0, timer;
   function el(id){return document.getElementById(id)}
   function lookup(id){for(var i=0;i<works.length;i++)if(works[i][0]===id)return i;return -1}
   function render(){
