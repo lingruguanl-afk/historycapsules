@@ -106,6 +106,7 @@ iframe{width:100%;height:100%;display:block;border:0}
   var bins = new Uint16Array(511), cells = new Uint32Array(16 * 12), intensity = new Uint8Array(N);
   var lastTuning, trackedPhase, lastInput = 0;
   var first = true, samples = [], point = null, pause = 0, owner, seen = false;
+  var bounds, cadence = 64, recovering = false, rest = null;
   function tr(en, zh) { return /^zh/i.test(d.documentElement.lang || '') ? zh : en; }
   function id(key, doc) { return (doc || d).getElementById(key); }
   function frame() {
@@ -205,7 +206,13 @@ iframe{width:100%;height:100%;display:block;border:0}
     var f = frame();
     if (!f || !child(f) || !/^(japan|war)$/.test(room())) return;
     var draw = f.contentWindow.capsuleMotionPoint;
-    if (typeof draw === 'function') draw(p ? p.x : 0, p ? p.y : 0, !!p);
+    if (typeof draw !== 'function') return;
+    if (!p) return draw(0, 0, false);
+    // The preview and calibration always receive the unscaled, mirrored point.
+    // Only presentation coordinates should fill the measured activity area.
+    if (!bounds) return draw(p.x, p.y, true);
+    draw(Math.max(0, Math.min(1, (p.x - bounds.left) / bounds.width)),
+         Math.max(0, Math.min(1, (p.y - bounds.top) / bounds.height)), true);
   }
   function feedback(p, signal) {
     if (typeof w.motionFeedback === 'function') {
@@ -215,7 +222,7 @@ iframe{width:100%;height:100%;display:block;border:0}
   }
   function clearPoint() {
     if (point) { aim(null); feedback(null); }
-    point = null; samples = []; mark(false);
+    point = rest = null; recovering = false; samples = []; mark(false);
   }
   function sensitivity() {
     var level = typeof w.gestureLevel === 'function' ? Number(w.gestureLevel()) : 1;
@@ -239,7 +246,7 @@ iframe{width:100%;height:100%;display:block;border:0}
       ++noise;
       n += (bins[median - noise] || 0) + (bins[median + noise] || 0);
     }
-    threshold = Math.max([14, 9, 6][level], noise * 4 + 2);
+    threshold = Math.max([14, 8, 5][level], noise * 4 + 2);
     median -= 255; n = 0;
     for (i = 0; i < N; ++i) {
       diff = Math.abs(delta[i] - median) - threshold;
@@ -263,6 +270,13 @@ iframe{width:100%;height:100%;display:block;border:0}
       if (!cells[j]) continue;
       x = (j % 16) * 6 + 3; y = Math.floor(j / 16) * 6 + 3;
       score = cells[j];
+      // Ignore movement well outside the user's reach, allowing for the
+      // 6px blocks, the edges of the hand and small changes of position.
+      if (bounds) {
+        dx = 1 - x / W - bounds.left; dy = y / H - bounds.top;
+        if (dx < -.09 || dx > bounds.width + .09 ||
+            dy < -.11 || dy > bounds.height + .11) continue;
+      }
       if (point) {
         dx = x / W - (1 - point.x); dy = y / H - point.y;
         score /= 1 + 12 * (dx * dx + dy * dy);
@@ -279,7 +293,7 @@ iframe{width:100%;height:100%;display:block;border:0}
         sx += x * diff; sy += y * diff; weight += diff; ++n;
       }
     }
-    if (n < [12, 7, 4][level] || weight < [180, 76, 36][level]) return null;
+    if (n < [12, 6, 4][level] || weight < [180, 60, 24][level]) return null;
     return {x:1 - sx / (weight * (W - 1)), y:sy / (weight * (H - 1))};
   }
   // Require several consistent horizontal steps. A single jump between two
@@ -289,14 +303,18 @@ iframe{width:100%;height:100%;display:block;border:0}
     var end = samples.length - 1, p = samples[end], i, q, dx, dy, step;
     var travel = 0, biggest = 0, low = p.y, high = p.y;
     var painting = /^(japan|war)$/.test(room());
-    var reach = (painting ? [0.21,0.155,0.125] : [0.18,0.123,0.085])[level];
+    var gain = bounds ? Math.min(1, Math.max(.55, bounds.width / .68)) : 1;
+    var reach = (painting ? [0.21,0.155,0.125] : [0.18,0.123,0.085])[level] * gain;
+    // A small calibrated area requires a shorter wave. Still distinguish it
+    // from deliberate slow strokes in either poster exhibit.
+    var speed = [.00061,.00052,.00047][level] * gain * Math.min(1, 115 / cadence);
     for (i = end - 1; i >= 0; --i) {
       q = samples[i]; step = Math.abs(samples[i+1].x - q.x);
       travel += step; biggest = Math.max(biggest, step);
       low = Math.min(low, q.y); high = Math.max(high, q.y);
       if (end - i < 2 || p.t - q.t < 82) continue;
       dx = p.x - q.x; dy = high - low;
-      if (painting && Math.abs(dx) < (p.t-q.t)*[.00061,.00052,.00047][level]) continue;
+      if (painting && Math.abs(dx) < (p.t-q.t)*speed) continue;
       if (Math.abs(dx) >= reach && Math.abs(dx) > dy * 1.35 &&
           Math.abs(dx) >= travel * 0.78 && biggest < 0.84 * Math.abs(dx)) return dx;
     }
@@ -304,10 +322,16 @@ iframe{width:100%;height:100%;display:block;border:0}
   }
   function sample(rgba, now) {
     var f = frame(), doc = child(f), phase = d.body.getAttribute('data-phase');
+    var interval = now - lastInput;
+    bounds = typeof w.gestureRange === 'function' ? w.gestureRange() : null;
+    if (bounds && !(bounds.width > 0 && bounds.height > 0)) bounds = null;
     var adjusting=!!(w.tuning&&w.tuning());
     if (owner !== doc || now - lastInput > 450 || lastTuning!==adjusting) {
       lastTuning=adjusting;
+      cadence = 64;
       clearPoint(); owner = doc; first = true; pause = now + (adjusting ? 100 : 650);
+    } else if (interval > 0) {
+      cadence = cadence * .6 + interval * .4;
     }
     lastInput = now;
     if (trackedPhase !== phase) {
@@ -315,22 +339,37 @@ iframe{width:100%;height:100%;display:block;border:0}
       if (phase === 'sealed') pause = now;
     }
     var level = sensitivity();
-    if (point && now - point.t > 240) clearPoint();
+    // When a board delivers only 3–5 FPS, don't drop a valid trace before
+    // the next video frame. Long stalls are still reset above.
+    var grace = Math.min(590, Math.max(240, 2.25 * cadence, interval));
+    if (point && now - point.t > grace) clearPoint();
     var p = detect(rgba, level);
     if (d.querySelector('dialog[open]') || (doc && doc.querySelector('dialog[open]')) ||
         phase === 'spinning') { clearPoint(); return; }
-    if (!p) return;
+    if (!p) {
+      if (point && now - point.t >= 145) recovering = false;
+      return;
+    }
     if (point && (Math.abs(p.x - point.x) > 0.27 || Math.abs(p.y - point.y) > 0.30)) clearPoint();
     p.t = now; mark(true);
+    // A long sweep can outlast the cooldown. Wait for a brief pause before
+    // collecting another gesture, even if the hand is still in view.
+    if (recovering) {
+      if (!rest || Math.abs(rest.x - p.x) > .012 || Math.abs(rest.y - p.y) > .018) rest = p;
+      else if (now - rest.t >= 165) recovering = false;
+    }
     // Test raw positions before smoothing: a jump smoothed over three frames
     // could otherwise look like a valid directional swipe.
-    if (now >= pause) {
-      while (samples.length && now - samples[0].t > 680) samples.shift();
+    if (now >= pause && !recovering) {
+      while (samples.length && now - samples[0].t > Math.max(680, cadence * 3.2)) samples.shift();
       samples.push(p);
     }
     var dx = direction(level);
-    point = point ? {x:p.x * 0.65 + point.x * 0.35, y:p.y * 0.65 + point.y * 0.35, t:now} : p;
+    var alpha = !point || now - point.t >= 145 ? 1 :
+      Math.abs(p.x - point.x) + Math.abs(p.y - point.y) > .05 ? .82 : .60;
+    point = point ? {x:p.x * alpha + point.x * (1 - alpha), y:p.y * alpha + point.y * (1 - alpha), t:now} : p;
     if (dx) {
+      recovering = true; rest = p;
       feedback(point, dx > 0 ? 'next' : 'prev');
       aim(null); samples = []; pause = now + [820, 625, 490][level]; if((!w.tuning||!w.tuning())&&(!id('diagnosis')||id('diagnosis').hidden))swipe(dx);
     } else {
@@ -418,10 +457,10 @@ iframe{width:100%;height:100%;display:block;border:0}
           if (vid.readyState < 2 || !vid.videoWidth || vid.currentTime === lastTime) return;
           lastTime = vid.currentTime; lastFrame = now;
           try {
-            var zoom=w.gestureZoom?w.gestureZoom():1;
-            if(lastZoom!==zoom){clearPoint();first=true;lastZoom=zoom}
-            var cw=vid.videoWidth/zoom,ch=vid.videoHeight/zoom;
-            ctx.drawImage(vid,(vid.videoWidth-cw)/2,(vid.videoHeight-ch)/2,cw,ch,0,0,W,H);
+            var crop=w.gestureCrop?w.gestureCrop(vid.videoWidth,vid.videoHeight):{x:0,y:0,width:vid.videoWidth,height:vid.videoHeight};
+            var cropKey=[crop.x,crop.y,crop.width,crop.height,w.cameraRevision].join(',');
+            if(lastZoom!==cropKey){clearPoint();first=true;lastZoom=cropKey}
+            ctx.drawImage(vid,crop.x,crop.y,crop.width,crop.height,0,0,W,H);
             var data = ctx.getImageData(0, 0, W, H).data;
             if (mode !== 'ready') {
               w.clearTimeout(deadline); mode = 'ready'; pause = now + 350; refresh();
