@@ -86,7 +86,7 @@ iframe{width:100%;height:100%;display:block;border:0}
 <div id="camera-notice" hidden role="status"></div>
 <div id="diagnosis" hidden role="dialog" aria-labelledby="diag-title" aria-modal="true">
   <article><h2 id="diag-title">相机检测</h2>
-  <p>允许使用相机后，可在这里检查画面。返回作品后左右挥手，每次停顿一秒。此模式识别移动，不识别捏合或手指姿势。</p>
+  <p>允许使用相机后，可在这里检查画面。返回作品后左右挥手，每次停顿一秒。地图还可以在镜头前举起张开的手掌前进，放下停步。此模式不识别捏合。</p>
   <strong id="result" role="status"></strong>
   <video id="preview" hidden playsinline muted autoplay></video>
   <select id="device" hidden aria-label="选择摄像头"></select>
@@ -95,13 +95,122 @@ iframe{width:100%;height:100%;display:block;border:0}
 </div>
 <script>window.CAPSULE_MOTION=true;</script>
 <script>/* A user-initiated, on-device motion fallback for browsers without the hand tracker.
-   Only frame-to-frame brightness changes are used. No upload or recording. */
+   Waves use motion. The map also checks the silhouette of raised fingers. No upload or recording. */
 (function (w, d, nav) {
   'use strict';
   var md = nav.mediaDevices, legacy = nav.getUserMedia || nav.webkitGetUserMedia || nav.mozGetUserMedia;
   var motion = !!(w.CAPSULE_MOTION || /(?:^|[?&])motion=1(?:&|$)/.test(w.location.search) ||
     !(md && md.getUserMedia && w.Worker && w.createImageBitmap && w.OffscreenCanvas && w.DecompressionStream && w.WebAssembly));
   var mode = 'off', session = 0, stream, vid, blob, poll, deadline, messageTimer;
+  // A map-only fallback for older WebViews without the landmark worker.
+// Look for four separated, upright fingers joining a single palm against
+// the view before the hand was raised. This uses contrast, never skin tone.
+function spreadFingers(mask,width,height,area) {
+  var left=0,right=width,top=1,bottom=height-10;
+  if(area){
+    left=Math.max(0,Math.floor((1-area.left-area.width-.1)*width));
+    right=Math.min(width,Math.ceil((1-area.left+.1)*width));
+    top=Math.max(top,Math.floor((area.top-.12)*height));
+    bottom=Math.min(bottom,Math.ceil((area.top+area.height+.09)*height));
+  }
+  var starts=[],ends=[];
+  for(var y=top;y<bottom;y++){
+    var n=0,row=y*width;
+    for(var x=left;x<right;){
+      if(!mask[row+x]){x++;continue}
+      var a=x;
+      while(x<right&&mask[row+x])x++;
+      if(x-a<2)continue;
+      starts[n]=a;ends[n]=x;n++;
+      if(n<4)continue;
+      var first=n-4,span=x-starts[first];
+      if(span<14||span>height*.59||y+span*.86>=height)continue;
+      var matches=0,pixels=0;
+      for(var j=first;j<n;j++){
+        var w=ends[j]-starts[j],gap=j===first?0:starts[j]-ends[j-1];
+        if(w<span*.055||w>span*.29||gap>span*.28)break;
+        var mid=(starts[j]+ends[j])>>1;
+        pixels+=w;
+        if(mask[(y+Math.round(span*.1))*width+mid]&&mask[(y-Math.min(y,Math.round(span*.09)))*width+mid])matches++;
+      }
+      if(j<n||matches<3||pixels<span*.38||pixels>span*.88)continue;
+      // The gaps must end at the palm, and the fingertips above must end in air.
+      var center=(x+starts[first])>>1,half=Math.round(span*.24),solid=0,air=0;
+      for(var k=center-half;k<=center+half;k++){
+        if(mask[(y+Math.round(span*.58))*width+k])solid++;
+        if(mask[(y+Math.round(span*.82))*width+k])solid++;
+        if(!mask[Math.max(0,y-Math.round(span*.78))*width+k])air++;
+      }
+      if(solid>=(2*half+1)*1.72&&air>(2*half+1)*.76)return {x:center,y:y,size:span};
+    }
+  }
+  return null;
+}
+function motionPalm(){
+  var canvas,ctx,scene,base,mask,stamp,resetAt=0,since=0,last=0,prev,move,walking=false;
+  function clear(){
+    if(walking&&move)move('stop');
+    prev=null;walking=false;last=since=0;
+  }
+  function close(){
+    clear();scene=base=mask=move=null;
+    if(canvas){canvas.width=canvas.height=1;canvas=ctx=null}
+  }
+  function read(f,doc,video,now,area){
+    var fn=f.contentWindow.mapMove||f.contentWindow.mapPalmStep;
+    if(!fn||!video.videoWidth||!video.videoHeight){close();return false}
+    var crop=w.gestureCrop?w.gestureCrop(video.videoWidth,video.videoHeight):{x:0,y:0,width:video.videoWidth,height:video.videoHeight};
+    var key=[crop.x,crop.y,crop.width,crop.height,w.cameraRevision].join(',');
+    if(scene!==doc||stamp!==key){
+      close();scene=doc;move=fn;stamp=key;
+      canvas=d.createElement('canvas');
+      var scale=Math.min(1,520/crop.width,300/crop.height);
+      canvas.width=Math.round(crop.width*scale);canvas.height=Math.round(crop.height*scale);
+      ctx=canvas.getContext('2d',{willReadFrequently:true});
+    }
+    var width=canvas.width,height=canvas.height;
+    ctx.drawImage(video,crop.x,crop.y,crop.width,crop.height,0,0,width,height);
+    var image=ctx.getImageData(0,0,width,height).data;
+    if(!base){
+      base=image;mask=new Uint8Array(width*height);resetAt=now+4100;
+      return false;
+    }
+    var count=0,diff=0,i;
+    for(i=1;i<image.length;i+=100)diff+=image[i]-base[i];
+    diff/=Math.ceil(image.length/100);
+    for(i=0;i<mask.length;i++){
+      var p=i*4;
+      var delta=Math.abs(image[p]-base[p]-diff)+Math.abs(image[p+1]-base[p+1]-diff)+Math.abs(image[p+2]-base[p+2]-diff);
+      count+=mask[i]=delta>60?1:0;
+    }
+    // Never replace a clean background with the fist between two walks.
+    // Refresh only a quiet frame or a wholesale change in the camera scene.
+    if(!prev&&now>=resetAt&&(count<32||count>mask.length*.42)){
+      base=image;resetAt=now+4100;
+      return false;
+    }
+    var hand=count>=62&&count<mask.length*.34&&spreadFingers(mask,width,height,area);
+    if(prev&&now-last>410)clear();
+    if(!hand){
+      if(prev&&now-last>=160)clear();
+      return walking;
+    }
+    if(prev&&Math.hypot(prev.x-hand.x,prev.y-hand.y)>Math.max(hand.size*.75,width*.045))clear();
+    if(!prev)since=now;
+    prev=hand;last=now;
+    if(now-since>=195){
+      walking=true;
+      move('walk');
+    }
+    return walking;
+  }
+  return {read:read,close:close};
+}
+
+  var outline=null;
+  function endOutline(){
+    if(outline){outline.close();outline=null}
+  }
   var W = 96, H = 72, N = W * H, last = new Uint8Array(N), delta = new Int16Array(N);
   var bins = new Uint16Array(511), cells = new Uint32Array(16 * 12), intensity = new Uint8Array(N);
   var lastTuning, trackedPhase, lastInput = 0;
@@ -123,7 +232,7 @@ iframe{width:100%;height:100%;display:block;border:0}
     switch (room()) {
       case 'war': return tr('Move slowly to paint. Wave across the camera to change posters.', '慢移涂抹，左右挥手换海报。');
       case 'japan': return tr('Move to aim the light. Wave across the camera to change prints.', '移动控制光斑，左右挥手换图。');
-      case 'map': return tr('Wave right to advance or left to go back.', '向右挥手前进，向左挥手返回。');
+      case 'map': return tr('Raise an open hand to walk. Lower to stop. Or wave left or right.', '五指张开举起前进，放下停步。也可左右挥手。');
       case 'garden': return tr('Wave right for butterflies or left for rain.', '向右挥手放蝴蝶，向左挥手下雨。');
       case 'music': return tr('Wave left or right to switch scenes.', '左右挥手切换场景。');
       default: return tr('Wave left or right, then pause before the next gesture.', '左右挥手操作，停一下再挥手。');
@@ -350,7 +459,17 @@ iframe{width:100%;height:100%;display:block;border:0}
     if (point && now - point.t > grace) clearPoint();
     var p = detect(rgba, level);
     if (d.querySelector('dialog[open]') || (doc && doc.querySelector('dialog[open]')) ||
-        phase === 'spinning') { clearPoint(); return; }
+        phase === 'spinning') { endOutline();clearPoint(); return; }
+    if (room()==='map' && doc && vid && !(w.tuning&&w.tuning()) && (!id('diagnosis')||id('diagnosis').hidden) &&
+        !(id('map',doc)&&id('map',doc).hidden) && !(id('fork',doc)&&!id('fork',doc).hidden)) {
+      try {
+        if(!outline)outline=motionPalm();
+        if(outline.read(f,doc,vid,now,bounds)){
+          mark(true);samples=[];pause=now+280;
+          return;
+        }
+      }catch(ignore){endOutline()}
+    } else endOutline();
     if (!p) {
       if (point && now - point.t >= 145) recovering = false;
       return;
@@ -390,7 +509,7 @@ iframe{width:100%;height:100%;display:block;border:0}
     } else if (s.stop) s.stop();
   }
   function stop() {
-    ++session; w.clearInterval(poll); w.clearTimeout(deadline);
+    endOutline();++session; w.clearInterval(poll); w.clearTimeout(deadline);
     release(stream); stream = null;
     if (vid) {
       vid.onerror = null; vid.pause();
@@ -501,6 +620,7 @@ iframe{width:100%;height:100%;display:block;border:0}
   function attach(f) {
     var doc = child(f);
     if (!motion || !doc) return;
+    endOutline();
     doc.addEventListener('click', intercept, true);
     refresh();
   }
@@ -530,7 +650,7 @@ iframe{width:100%;height:100%;display:block;border:0}
 </script>
 <script>
 (function(){
-  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=28", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=28&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=28&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
+  var works=[["music", "RIOT FM", "音乐可视化", "covers-music.jpg", "rooms-music.html?v=28", "点播放，切换场景。", "#app"], ["garden", "Bloom Atlas", "花园与牧场", "covers-garden.jpg", "rooms-garden.html?v=28", "触摸画面种花，切换主题。", "#studio"], ["map", "Creative Journey Map", "创作启蒙地图", "covers-map.jpg", "map-lite.html?v=33", "点地图上的数字，翻开立体书。", "#stage"], ["war", "War Posters", "战争海报", "rooms-war-poster01.jpg", "rooms-prints.html?v=28&kind=war&board=1", "拖动擦显，点箭头换海报。", "#art,#before"], ["japan", "Japan in Focus", "光影日本", "rooms-japan-before-07.jpg", "rooms-prints.html?v=28&kind=japan&board=1", "在海报上拖动光斑，点箭头换图。", "#art,#before"]], current='', serial=0, timer;
   function el(id){return document.getElementById(id)}
   function lookup(id){for(var i=0;i<works.length;i++)if(works[i][0]===id)return i;return -1}
   function render(){
