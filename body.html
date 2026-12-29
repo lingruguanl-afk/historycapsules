@@ -127,7 +127,7 @@ dialog{overflow:auto}
    <p>To lean, drop one shoulder. Stand upright with both arms down between gestures.</p>
   </div>
  </div>
- <footer><a id="original" href="./?v=37#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
+ <footer><a id="original" href="./?v=38#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
 </dialog>
 <script>
 // Track one visitor by the shoulder line, without requiring hips or feet.
@@ -229,7 +229,7 @@ function bodyControl(site){
     garden:'Reach out and hold still to plant. Raise both arms for rain.',
     japan:'Reach out to aim the light. Lower your arms and lean to change posters.',
     war:'Reach out to brush. Lower your arms and lean to change posters.',
-    music:'Raise both arms to play or pause. Lean to switch scenes.',
+    music:'Raise both arms to play or pause. Lean for scenes or camera styles.',
     paused:'Body controls paused. Use touch or a mouse.'
   };
   let lastDoc,mode='',walking=false,brush=false,pen=null,seed=null,marker=null;
@@ -330,7 +330,11 @@ function bodyControl(site){
           if(key==='map'||key==='book')click(doc.defaultView.mapMove?'book-switch':key==='map'?'book-open':'book-close');
           if(key==='garden')click('water');
           if(key==='music')click('play');
-        }else if(key==='music')doc.querySelector(next?'[data-scene="city"]':'[data-scene="sphere"]')?.click();
+        }else if(key==='music'){
+          const view=doc.defaultView;
+          if(!view || typeof view.riotPortraitStep!=='function' || view.riotPortraitStep(next?1:-1)!==true)
+            doc.querySelector(next?'[data-scene="city"]':'[data-scene="sphere"]')?.click();
+        }
         else if(key==='book'&&doc.defaultView.mapMove)doc.defaultView.mapMove(next?'next':'prev');
         else click((key==='book'?'book-':'')+(next?'next':'prev'));
       }
@@ -392,7 +396,7 @@ function bodyControl(site){
  let session=0,stream=null,worker=null,ready=false,active=false,bytes=0;
  let busy=false,raf=0,lastTime=-1,lastResult=0,sent=0,deadline=0;
  let chosen='',failed=false,room='';
- site.src='index.html?v=37&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ site.src='index.html?v=38&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
  function label(a,b,on=false){
    if(state.textContent!==a)state.textContent=a;
    if(cue.textContent!==b)cue.textContent=b;
@@ -403,7 +407,7 @@ function bodyControl(site){
    if(ctx.room&&room!==ctx.room){
      room=ctx.room;document.body.dataset.work=room;
      const hash=names.includes(room)?'#'+room:'';
-     id('original').href='./?v=37'+hash;
+     id('original').href='./?v=38'+hash;
      history.replaceState(null,'',location.pathname+location.search+hash);
      if(ctx.host)ctx.host.body.dataset.gestures=ready?'ready':'off';
    }

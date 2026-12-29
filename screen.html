@@ -334,7 +334,7 @@ function motionPalm(){
       case 'japan': return 'Move to aim the light. Wave across the camera to change prints.';
       case 'map': return 'Raise an open hand to walk. Lower to stop. Or wave left or right.';
       case 'garden': return 'Wave right for butterflies or left for rain.';
-      case 'music': return 'Wave left or right to switch scenes.';
+      case 'music': return 'Wave to switch scenes or camera styles.';
       default: return 'Wave left or right, then pause before the next gesture.';
     }
   }
@@ -406,7 +406,11 @@ function motionPalm(){
           else click(id(next ? 'next' : 'back', doc));
           break;
         case 'japan': case 'war': click(id(next ? 'next' : 'prev', doc)); break;
-        case 'music': click(doc.querySelector(next ? '[data-scene="city"]' : '[data-scene="sphere"]')); break;
+        case 'music':
+          if (doc.defaultView && typeof doc.defaultView.riotPortraitStep === 'function' &&
+              doc.defaultView.riotPortraitStep(next ? 1 : -1) === true) break;
+          click(doc.querySelector(next ? '[data-scene="city"]' : '[data-scene="sphere"]'));
+          break;
         case 'garden': click(id(next ? 'release' : 'water', doc)); break;
       }
     }
@@ -750,7 +754,7 @@ function motionPalm(){
 </script>
 <script>
 (function(){
-  var works=[["music", "RIOT FM", "Music in motion", "covers-music.jpg", "rooms-music.html?v=37", "Tap Play, then choose a scene.", "#app"], ["garden", "Bloom Atlas", "Garden and pasture", "covers-garden.jpg", "rooms-garden.html?v=28", "Tap to plant flowers or change themes.", "#studio"], ["map", "Creative Journey Map", "A pop-up journey", "covers-map.jpg", "map-lite.html?v=36", "Tap a number to open the pop-up book.", "#stage"], ["war", "War Posters", "Brush and reveal", "rooms-war-poster01.jpg", "rooms-prints.html?v=36&kind=war&board=1", "Drag to brush. Use the arrows to change posters.", "#art,#before"], ["japan", "Japan in Focus", "Explore by flashlight", "rooms-japan-before-07.jpg", "rooms-prints.html?v=36&kind=japan&board=1", "Drag the light. Use the arrows to change prints.", "#art,#before"]], current='', serial=0, timer;
+  var works=[["music", "RIOT FM", "Music in motion", "covers-music.jpg", "rooms-music.html?v=38", "Tap Play, then choose a scene.", "#app"], ["garden", "Bloom Atlas", "Garden and pasture", "covers-garden.jpg", "rooms-garden.html?v=28", "Tap to plant flowers or change themes.", "#studio"], ["map", "Creative Journey Map", "A pop-up journey", "covers-map.jpg", "map-lite.html?v=36", "Tap a number to open the pop-up book.", "#stage"], ["war", "War Posters", "Brush and reveal", "rooms-war-poster01.jpg", "rooms-prints.html?v=36&kind=war&board=1", "Drag to brush. Use the arrows to change posters.", "#art,#before"], ["japan", "Japan in Focus", "Explore by flashlight", "rooms-japan-before-07.jpg", "rooms-prints.html?v=36&kind=japan&board=1", "Drag the light. Use the arrows to change prints.", "#art,#before"]], current='', serial=0, timer;
   function el(id){return document.getElementById(id)}
   function lookup(id){for(var i=0;i<works.length;i++)if(works[i][0]===id)return i;return -1}
   function render(){
