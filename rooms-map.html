@@ -442,7 +442,7 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
  }
 })();
 var swapping=false;
- window.usePaperMap=function(){if(!swapping){swapping=true;location.replace('map-lite.html?v=36')}};
+ window.usePaperMap=function(){if(!swapping){swapping=true;location.replace('map-lite.html?v=39')}};
  window.addEventListener('load',function(){setTimeout(function(){
  var loader=document.getElementById('loading');
  if(!window.__creativeJourney||(loader&&!loader.hidden))window.usePaperMap();
@@ -5509,7 +5509,7 @@ void main() {
     lite?['Pinch','Open book']:['Swipe','Turn page']
   ];
   var motion=[['Raise hand','Walk'],['Lower hand','Stop'],['Wave left','Go back'],['Wave right','Go ahead']];
-  var body=[['Extend arm','Walk'],['Lower arm','Stop'],['Both arms up','Book'],['Lean L or R','Turn page']];
+  var body=[['Step in place','Walk'],['Stand still','Stop'],['Spread arms','Book'],['Turn L / R','Turn page']];
   function updateHints(){
     var simple=false;
     try{simple=!!(host&&host.CapsuleCamera&&host.CapsuleCamera.active())}catch(e){}

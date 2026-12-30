@@ -118,16 +118,17 @@ dialog{overflow:auto}
   <div>
    <p class="lead">Face the screen and stand in the center. Raise one hand above your head for half a second. Lower your arm when you see “Tracking”.</p>
    <dl>
-    <dt>Map</dt><dd>Hold one arm out to the side to walk. Lower it to stop. Raise both arms to open or close the book. Lean left or right to turn the page.</dd>
-    <dt>Garden</dt><dd>Reach out to the side. Move your wrist and hold still to plant a flower. Raise both arms for rain.</dd>
-    <dt>Posters</dt><dd>Reach out to move the light or brush over a poster. Lower your arms, then lean left or right to change posters.</dd>
+    <dt>Map</dt><dd>Keep both knees in view. Step in place to walk. Stand still to stop. Spread both arms at shoulder height to open or close the pop-up book. Turn left for the previous page or right for the next.</dd>
+    <dt>Garden</dt><dd>Spread all five fingers and sweep across to plant flowers. Swing your arm up and down for butterflies. Shake your head for rain. Pinch your thumb and index finger for green particles.</dd>
+    <dt>Japan</dt><dd>Move an open palm to aim the light. Turn either shoulder toward the screen for the next poster.</dd>
+    <dt>War</dt><dd>Reach out to paint in Brush. Make a fist for the next effect, then open your hand. Turn either shoulder toward the screen for the next poster.</dd>
     <dt>Music</dt><dd>Lean left or right to switch scenes. Raise both arms to play or pause. You may need to tap Play the first time.</dd>
     <dt>Home</dt><dd>Raise both arms to draw a capsule. Lower them and raise them again to enter.</dd>
    </dl>
-   <p>To lean, drop one shoulder. Stand upright with both arms down between gestures.</p>
+   <p>Face forward between turns. Lower your arms before spreading them again. For music, lean by dropping one shoulder.</p>
   </div>
  </div>
- <footer><a id="original" href="./?v=38#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
+ <footer><a id="original" href="./?v=39#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
 </dialog>
 <script>
 // Track one visitor by the shoulder line, without requiring hips or feet.
@@ -150,7 +151,12 @@ window.createBodyLock = function () {
     const left = pose[11], right = pose[12];
     if (!visible(left, .45) || !visible(right, .45)) return null;
     const x = (left.x + right.x) / 2, y = (left.y + right.y) / 2;
-    const width = Math.hypot((left.x - right.x) * aspect, left.y - right.y);
+    const projected = Math.hypot((left.x - right.x) * aspect, left.y - right.y);
+    // Preserve the existing lock through a turn. The projected shoulder line
+    // shrinks as one shoulder comes forward. Never enlarge a new candidate.
+    const depth = Math.abs((left.z ?? 0) - (right.z ?? 0)) * aspect;
+    const width = locked && projected < target.width && depth > projected * .36
+      ? Math.min(target.width, Math.hypot(projected, depth)) : projected;
     if (x < 0 || x > 1 || y < 0 || y > 1 || width < .06) return null;
     function raised(shoulder, wrist) {
       return visible(wrist, .55) && wrist.y < shoulder.y - .69 * width &&
@@ -221,33 +227,389 @@ window.createBodyLock = function () {
   return { read, reset };
 };
 
-function bodyControl(site){
+// The body landmarks select a wrist. Only the hand model decides the finger pose.
+// Input coordinates are the unmirrored video, independent of the preview CSS.
+function bodyHands(site,video){
+  const classify=bodyHands.classify;
+  const unknown={mode:'unknown',time:-1,hand:null};
+  const valid=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&(q.visibility??1)>=.42;
+  let worker=null,url='',ready=false,loading=false,life=0,epoch=0,side='',latest=unknown;
+  let job=null,last=-Infinity,previous=null,retryAt=0,deadline=0,idle=0,crop=null,period=60;
+  const distance=(a,b,aspect)=>Math.hypot((a.x-b.x)*aspect,a.y-b.y);
+  function forget(){
+    epoch++;latest=unknown;side='';previous=null;last=-Infinity;
+  }
+  function reset(release=false){
+    forget();
+    if(!release){
+      if((worker||loading)&&!idle)idle=setTimeout(()=>reset(true),5000);
+      return;
+    }
+    life++;clearTimeout(idle);clearTimeout(deadline);idle=deadline=0;
+    if(worker)worker.terminate();
+    if(url)URL.revokeObjectURL(url);
+    worker=job=crop=null;loading=ready=false;url='';period=60;retryAt=0;
+  }
+  function fail(){
+    reset(true);retryAt=performance.now()+12000;
+  }
+  async function start(){
+    if(idle){clearTimeout(idle);idle=0}
+    if(worker||loading||performance.now()<retryAt)return;
+    const session=++life;
+    loading=true;
+    deadline=setTimeout(()=>{if(session===life)fail()},90000);
+    try{
+      const pack=await site.contentWindow.printHandData();
+      if(session!==life)return;
+      url=URL.createObjectURL(new Blob([pack.worker],{type:'text/javascript'}));
+      const w=worker=new Worker(url,{name:'body-hand-detail'});
+      w.onerror=()=>{if(session===life)fail()};
+      w.onmessage=({data})=>{
+        if(session!==life)return;
+        if(data.error){fail();return}
+        if(data.ready){
+          clearTimeout(deadline);
+          ready=true;loading=false;
+          URL.revokeObjectURL(url);url='';
+          return;
+        }
+        const j=job;
+        if(!j||data.time!==j.time)return;
+        job=null;
+        const delay=performance.now()-j.sent;
+        period=delay>100?110:60;
+        if(j.epoch!==epoch||delay>310)return;
+        const points=data.landmarks;
+        if(!points||points.length!==21){latest=unknown;return}
+        const hand=points.map(p=>({
+          x:(j.x+p.x*j.size)/j.width,y:(j.y+p.y*j.size)/j.height,
+          z:(p.z||0)*j.size/j.width
+        }));
+        const wrist=hand[0],dist=distance(wrist,j.wrist,j.aspect);
+        const other=j.other?distance(wrist,j.other,j.aspect):Infinity;
+        const result=classify(hand,j.aspect,j.time-latest.time<=245?latest.mode:'unknown');
+        // Reject a bystander's hand or the other wrist when arms cross.
+        if(result.mode==='unknown'||dist>.35*j.scale||other<dist+.09*j.scale||
+           result.palm<Math.max(.085*j.scale,7/j.height)||result.palm>.66*j.scale){
+          latest=unknown;return;
+        }
+        latest={...result,hand,time:j.time};
+      };
+      w.postMessage({wasm:pack.wasm,model:pack.model});
+    }catch(e){if(session===life)fail()}
+  }
+  function sample(p,now,aspect,key,index){
+    if(!['garden','japan','war'].includes(key)||!(index===11||index===12)||
+        !p||!valid(p[11])||!valid(p[12])||!valid(p[index+4])||
+        !Number.isFinite(now)||!Number.isFinite(aspect)||aspect<=0||
+        video.readyState<2||!video.videoWidth||!video.videoHeight){
+      if(side)reset();
+      return unknown;
+    }
+    const width=video.videoWidth,height=video.videoHeight,wrist=p[index+4],other=p[27-index];
+    const scale=distance(p[11],p[12],aspect);
+    if(scale<.052||wrist.x<0||wrist.x>1||wrist.y<0||wrist.y>1){
+      if(side)reset();
+      return unknown;
+    }
+    const id=key+index;
+    if(id!==side||previous&&(now<previous.time||now-previous.time>400||
+       distance(previous.wrist,wrist,aspect)>scale*1.15||Math.abs(Math.log(scale/previous.scale))>.38)){
+      forget();side=id;
+    }
+    previous={time:now,wrist:{x:wrist.x,y:wrist.y},scale};
+    if(idle){clearTimeout(idle);idle=0}
+    if(!ready){start();return unknown}
+    if(job&&performance.now()-job.sent>1500){fail();return unknown}
+    if(now-latest.time>290||latest.hand&&distance(latest.hand[0],wrist,aspect)>scale*.62)latest=unknown;
+    if(job||now-last<period)return latest;
+    // Centre a square on the hand, with extra margin beyond the wrist. A square
+    // preserves joint angles, even for 16:9 cameras and wrists near a frame edge.
+    let dx=0,dy=0,count=0;
+    for(const k of [index+6,index+8,index+10]){
+      const pt=p[k];
+      if(!valid(pt)||distance(pt,wrist,aspect)>.8*scale)continue;
+      dx+=pt.x-wrist.x;dy+=pt.y-wrist.y;count++;
+    }
+    if(count){dx/=count;dy/=count}
+    const size=Math.min(width,height,Math.max(80,Math.round(height*Math.max(1.50*scale,2.8*Math.hypot(dx*aspect,dy)))));
+    const x=Math.max(0,Math.min(width-size,Math.round(width*(wrist.x+.64*dx)-size/2)));
+    const y=Math.max(0,Math.min(height-size,Math.round(height*(wrist.y+.64*dy)-size/2)));
+    let frame;
+    try{
+      if(!crop)crop=new OffscreenCanvas(256,256);
+      crop.getContext('2d',{alpha:false}).drawImage(video,x,y,size,size,0,0,256,256);
+      frame=crop.transferToImageBitmap();
+      job={epoch,time:now,sent:performance.now(),wrist:previous.wrist,
+        other:valid(other)?{x:other.x,y:other.y}:null,aspect,scale,x,y,size,width,height};
+      last=now;
+      worker.postMessage({frame,time:now},[frame]);
+    }catch(e){frame?.close();fail();return unknown}
+    return latest;
+  }
+  function status(){
+    if(loading)return 'Loading hand tracking…';
+    if(!ready)return 'Hand tracking unavailable. Check your connection.';
+    return 'Show your hand clearly, with your fingers in view.';
+  }
+  return {sample,reset,classify,start,status};
+}
+bodyHands.classify=function(points,aspect=1,previous='unknown'){
+  if(!points||points.length!==21||!points.every(q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y))||
+     !(aspect>0&&Number.isFinite(aspect)))return {mode:'unknown'};
+  const d=(a,b)=>Math.hypot((points[a].x-points[b].x)*aspect,points[a].y-points[b].y);
+  const palm=Math.max(d(0,9),1.07*d(5,17));
+  if(palm<1e-5||d(0,9)<.25*palm||d(5,17)<.16*palm)return {mode:'unknown'};
+  const gap=d(4,8)/palm;
+  const fingers=[8,12,16,20].map(tip=>{
+    const reach=d(tip,tip-3)/palm;
+    const extension=(d(0,tip)-d(0,tip-2))/palm;
+    return {up:reach>.40&&extension>.10,folded:reach<.34||extension<.02,reach};
+  });
+  const raised=fingers.filter(f=>f.up).length,closed=fingers.filter(f=>f.folded).length;
+  const index=fingers[0],contact=d(0,8)/palm;
+  // A fist also puts thumb and index close together. Check curled fingers and
+  // whether the contact lies inside the palm before accepting a precision grip.
+  const curled=index.folded&&closed>=3&&index.reach<.69&&contact<1.07;
+  const pinch=gap<(previous==='pinch'?.445:.34)&&
+    (raised>=1||index.reach>.43&&contact>1.05)&&!curled;
+  const spread=raised>=(previous==='open'?3:4);
+  const thumb=d(4,9)>.53*palm&&d(4,17)>.85*palm;
+  const mode=curled?'fist':pinch?'pinch':
+    spread&&thumb&&gap>(previous==='open'?.44:.53)?'open':'other';
+  return {mode,gap,palm,raised,closed};
+};
+
+// Body-relative distances use shoulder widths, including video aspect correction.
+function exhibitControls(detail,move,hints){
+  const visible=q=>q&&Number.isFinite(q.x+q.y)&&q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1&&
+    (q.visibility??1)>=.45&&(q.presence??1)>=.4;
+  const cap=x=>Math.min(1,Math.max(0,x));
+  let doc,room,walk=false,ink=false,marker=null,pen=null,legs={},head={},path={};
+  let spread={},turn={},fist={},lastFlight=-Infinity,lastRain=-Infinity;
+  function halt(){
+    if(walk)move(doc,'stop');
+    walk=false;
+  }
+  function release(){
+    if(ink)doc?.defaultView?.capsuleMotionPoint?.(0,0,false);
+    ink=false;
+    if(marker){marker.remove();marker=null}
+    if(pen)detail?.reset();
+    pen=null;path={};fist.at=fist.release=null;
+  }
+  function stop(clear=false){
+    halt();release();legs={};head={};
+    // Brief occlusions are not releases. Keep one-shot actions latched.
+    for(const gate of [spread,turn,fist])gate.at=gate.release=null;
+    if(clear){
+      spread={};turn={};fist={};lastFlight=lastRain=-Infinity;
+      doc=room=null;
+    }
+  }
+  function once(gate,value,neutral,now,min){
+    if(gate.done){
+      if(!neutral)gate.release=null;
+      else if(now-(gate.release??=now)>=115){gate.done=false;gate.at=null}
+      return false;
+    }
+    if(!value){gate.at=null;return false}
+    if(gate.value!==value||gate.at==null){gate.value=value;gate.at=now;return false}
+    if(now-gate.at<min)return false;
+    gate.done=true;gate.release=null;
+    return true;
+  }
+  function march(p,scale,now){
+    if(![23,24,25,26].every(i=>visible(p[i]))){
+      halt();legs={};
+      return 'Step back until both knees are in view.';
+    }
+    // Remove hip tilt and whole-body bobbing. Ankles are optional.
+    const tilt=p[24].y-p[23].y;
+    let lift=(p[26].y-p[25].y-tilt)/scale;
+    if(visible(p[27])&&visible(p[28])){
+      const foot=(p[28].y-p[27].y-tilt)/scale;
+      if(Math.sign(foot)===Math.sign(lift)&&Math.abs(foot)>Math.abs(lift))
+        lift+=.45*(foot-lift);
+    }
+    const a=legs;
+    a.bias??=Math.max(-.08,Math.min(.08,lift));
+    const y=lift-a.bias,sign=Math.sign(y);
+    if(Math.abs(y)<.11&&!walk)a.bias+=.09*y;
+    if(Math.abs(y)>.125){
+      if(sign!==a.side){a.side=sign;a.since=now;a.peak=0}
+      if(now-a.since>=48&&Math.abs(Math.abs(y)-a.peak)>.09){
+        a.peak=Math.abs(y);a.moved=now;
+      }
+    }else if(Math.abs(y)<.085)a.side=0;
+    // Bridge alternating steps without allowing a held knee to drive the map.
+    if(now-(a.moved??-Infinity)<=430){
+      walk=true;
+      return move(doc,'walk')==='end'?'End of the trail. Tap Back to Start to return.':'Walking · Stand still to stop.';
+    }
+    halt();return hints.map;
+  }
+  function shake(p,aspect,scale,yaw,now,view){
+    if(!visible(p[0])||Math.abs(yaw)>.35){head={};return}
+    const ears=visible(p[7])&&visible(p[8]),a=p[ears?7:2],b=p[ears?8:5];
+    if(!visible(a)||!visible(b)){head={};return}
+    const x=(p[0].x-(a.x+b.x)/2)*aspect/scale;
+    const side=Math.abs(x)>(ears ? .079 : .042)?Math.sign(x):0;
+    if(!side||now-lastRain<1100)return;
+    if(head.side&&head.side!==side&&now-head.t>=75&&now-head.t<1050){
+      view.capsuleGardenAction?.('rain');lastRain=now;head={};
+    }else if(!head.side||now-head.t>=1050)head={side,t:now};
+  }
+  function garden(view,now,mode,u,v){
+    if(!view.capsuleGardenAction)return 'Loading the garden…';
+    const {x,y}=pen;
+    if(!marker&&doc.createElement){
+      marker=doc.createElement('i');
+      marker.style.cssText='position:fixed;pointer-events:none;z-index:1000;width:26px;height:26px;border:2px solid #fffdf2;border-radius:50%;box-shadow:0 0 0 1px #15433888,0 2px 8px #19332966;transform:translate(-50%,-50%)';
+      doc.body.appendChild(marker);
+    }
+    if(marker){
+      marker.style.left=x*100+'%';marker.style.top=y*100+'%';
+      marker.style.background=mode==='pinch'?'#33ff68':mode==='open'?'#ffd57299':'transparent';
+    }
+    if(mode==='pinch'){
+      path.wave=path.line=null;
+      if(now-(path.green??-Infinity)>=65){view.capsuleGardenAction('particles',x,y);path.green=now}
+      return 'Green particles · Release your pinch to stop.';
+    }
+    // Separate an up/down stroke from an open-palm sweep.
+    let m=path.wave;
+    if(!m||now-m.t>1150||Math.abs(u-m.u)>.59)m=path.wave={u,v,t:now,sign:0};
+    if(!m.sign&&Math.abs(v-m.v)>.38&&Math.abs(v-m.v)>1.25*Math.abs(u-m.u)){
+      m.sign=Math.sign(v-m.v);m.edge=v;m.peak=now;
+    }
+    if(m.sign){
+      if((v-m.edge)*m.sign>0){m.edge=v;m.peak=now}
+      if(now-m.peak>670)path.wave=null;
+      else if((m.edge-v)*m.sign>.30&&now-m.t>=110){
+        if(now-lastFlight>760){view.capsuleGardenAction('butterflies',x,y);lastFlight=now}
+        path.wave=null;
+      }
+    }
+    if(mode!=='open'||m.sign||now-lastFlight<215)path.line=null;
+    else{
+      const line=path.line??={u,v,x,y};
+      const dx=Math.abs(u-line.u),dy=Math.abs(v-line.v);
+      if(dy>Math.max(.105,1.27*dx))path.line=null;
+      else if(dx>.155&&Math.hypot(x-line.x,y-line.y)>.052&&now-(path.seed??-Infinity)>=108){
+        const count=Math.min(3,Math.max(1,Math.floor(Math.hypot(x-line.x,y-line.y)/.084)));
+        for(let j=1;j<=count;j++)view.capsuleGardenAction('plant',line.x+(x-line.x)*j/count,line.y+(y-line.y)*j/count);
+        path.line={u,v,x,y};path.seed=now;
+      }
+    }
+    if(now-lastRain<750)return 'Rain · Shake your head again for another shower.';
+    if(now-lastFlight<670)return 'Butterflies · Swing your arm up and down again.';
+    return mode==='open'?'Sweep across to plant · Swing up and down for butterflies.':hints.garden;
+  }
+  function step(p,now,aspect,key,target,x0,y0,scale){
+    const map=key==='map'||key==='book',id=map?'map':key;
+    if(doc!==target||room!==id){stop(true);doc=target;room=id}
+    const view=doc.defaultView;
+    const click=name=>doc.getElementById(name)?.click();
+    const yaw=((p[12].z??0)-(p[11].z??0))*aspect/scale;
+    const nose=visible(p[0])?(x0-p[0].x)*aspect/scale:0;
+    const hips=visible(p[23])&&visible(p[24])?((p[24].z??0)-(p[23].z??0))*aspect/scale:0;
+    const sideways=Math.abs(yaw)>.43||Math.abs(yaw)>.28&&(yaw*nose>.025||yaw*hips>.026);
+    if(map){
+      const out=i=>{
+        const s=p[i],e=p[i+2],w=p[i+4],dir=Math.sign(s.x-x0);
+        return visible(w)?(w.x-s.x)*dir*aspect>.76*scale&&Math.abs(w.y-s.y)<.57*scale:
+          visible(e)&&(e.x-s.x)*dir*aspect>.45*scale&&Math.abs(e.y-s.y)<.39*scale;
+      };
+      const open=out(11)&&out(12);
+      const down=[11,12].every(i=>visible(p[i+4])?p[i+4].y>p[i].y+.44*scale:
+        visible(p[i+2])&&p[i+2].y>p[i].y+.31*scale);
+      if(once(spread,open,down,now,180)){
+        halt();legs={};turn={};
+        click(view.mapMove?'book-switch':key==='map'?'book-open':'book-close');
+      }
+      if(open||spread.done){halt();legs={};return 'Lower both arms to continue.'}
+      if(key==='map')return march(p,scale,now);
+      halt();legs={};
+    }
+    if(key!=='garden'){
+      const dir=sideways?Math.sign(yaw):0;
+      if(once(turn,dir,Math.abs(yaw)<.185,now,165)){
+        release();
+        if(key!=='book')click('next');
+        else if(view.mapMove)view.mapMove(dir>0?'next':'prev');
+        else click(dir>0?'book-next':'book-prev');
+      }
+      if(dir||turn.done){release();return turn.done?'Face forward before turning again.':'Turn your shoulders and hold briefly.'}
+      if(key==='book')return hints.book;
+    }else shake(p,aspect,scale,yaw,now,view);
+    const score=i=>{
+      const w=p[i+4];
+      if(!visible(w))return -Infinity;
+      const dx=Math.abs(w.x-p[i].x)*aspect/scale,h=(p[i].y-w.y)/scale;
+      if(h>1.55||h<-.99&&dx<.54||Math.hypot(dx,h)>2.52)return -Infinity;
+      return h+.32*dx+(i===pen?.hand ? .37 : 0);
+    };
+    const left=score(11),right=score(12);
+    if(Math.max(left,right)===-Infinity){release();return hints[key]}
+    const hand=left>=right?11:12,w=p[hand+4];
+    if(pen&&pen.hand!==hand)release();
+    const u=(x0-w.x)*aspect/scale,v=(w.y-y0)/scale;
+    const x=cap(.5+u*.285),y=cap(.42+v*.63);
+    const alpha=pen?1-Math.exp(-(now-pen.t)/55):1;
+    pen={hand,x:pen?pen.x+(x-pen.x)*alpha:x,y:pen?pen.y+(y-pen.y)*alpha:y,t:now};
+    const result=detail?.sample(p,now,aspect,key,hand);
+    const mode=result&&now-result.time<=290?result.mode:'unknown';
+    if(key==='garden'){
+      const label=garden(view,now,mode,u,v);
+      return mode==='unknown'&&detail?.status?.()||label;
+    }
+    if(key==='war'){
+      if(mode!=='unknown'){
+        if(once(fist,mode==='fist',mode!=='fist',result.time,126)){
+          view.capsuleMotionPoint?.(0,0,false);ink=false;
+          if(view.capsuleNextTexture?.()===false)fist.done=false;
+        }
+      }else{
+        fist.release=null;
+        if(now-(fist.at??now)>320)fist.at=null;
+      }
+    }
+    if(key==='japan'&&mode==='open')path.light=now;
+    const on=key==='japan'?(mode==='open'||mode==='unknown'&&ink&&now-path.light<145):
+      !fist.done&&mode!=='fist'&&
+      Math.abs(w.x-p[hand].x)*aspect>.35*scale;
+    if(on||ink)view.capsuleMotionPoint?.(pen.x,pen.y,on);
+    ink=on;
+    if(fist.done)return 'Effect changed · Open your hand before making another fist.';
+    return mode==='unknown'&&detail?.status?.()||hints[key];
+  }
+  return {step,stop};
+}
+
+function bodyControl(site,detail=null){
   const hints={
     home:'Raise both arms to draw. Lower them, then raise them again to enter.',
-    map:'Extend one arm to walk. Lower it to stop. Raise both arms to open the book.',
-    book:'Lean to turn the page. Raise both arms to close the book.',
-    garden:'Reach out and hold still to plant. Raise both arms for rain.',
-    japan:'Reach out to aim the light. Lower your arms and lean to change posters.',
-    war:'Reach out to brush. Lower your arms and lean to change posters.',
+    map:'Step in place to walk · Stand still to stop · Spread arms for the book.',
+    book:'Turn left to go back or right to go forward · Spread arms to close.',
+    garden:'Open palm + sweep to plant · Wave up and down for butterflies · Shake head for rain · Pinch for green particles.',
+    japan:'Move an open palm to aim the light · Turn sideways for the next poster.',
+    war:'Reach out to paint in Brush · Make a fist for the next effect · Turn for the next poster.',
     music:'Raise both arms to play or pause. Lean for scenes or camera styles.',
     paused:'Body controls paused. Use touch or a mouse.'
   };
-  let lastDoc,mode='',walking=false,brush=false,pen=null,seed=null,marker=null;
-  let candidate='',start=0,fired=false,flatAt=null,walkAt=null,restAt=null;
+  let lastDoc,mode='';
+  let candidate='',start=0,fired=false,flatAt=null,restAt=null;
+  const exhibits=exhibitControls(detail,move,hints);
   let baseline=0,needsRest=true,lastPose=0;
-  const cap=v=>Math.max(0,Math.min(1,v));
   function move(doc,action){
     const w=doc?.defaultView;
     return (w?.mapPalmStep||w?.mapMove)?.(action);
   }
-  function stop(){
-    if(walking)move(lastDoc,'stop');
-    if(brush)lastDoc?.defaultView?.capsuleMotionPoint?.(0,0,false);
-    if(marker){marker.remove();marker=null}
-    walkAt=null;walking=brush=false;seed=pen=null;
-  }
+  function stop(){exhibits.stop()}
   function reset(){
-    stop();candidate='';fired=false;flatAt=null;needsRest=true;restAt=null;
+    exhibits.stop(true);candidate='';fired=false;flatAt=null;needsRest=true;restAt=null;
     lastPose=0;
   }
   function paintHost(doc,css){
@@ -263,9 +625,13 @@ function bodyControl(site){
     const doc=room==='home'?host:host.querySelector('#frame-mount iframe')?.contentDocument;
     if(!doc?.body)return {key:'paused',room,host};
     if(doc!==host)paintHost(doc,'#hand-toggle,#vision,button#gesture{display:none!important}');
+    if(room==='garden'){
+      const button=doc.getElementById('vision');
+      if(button&&!button.disabled)button.disabled=true;
+    }
     const paused={key:'paused',room,doc,host};
     if(host.querySelector('dialog[open]')||room!=='home'&&!host.getElementById('arrival')?.hidden||
-       doc.querySelector('dialog[open]:not(#journal),#guidePanel:not([hidden]),#playlist:not([hidden]),#fork:not([hidden])')||
+       doc.querySelector('dialog[open]:not(#journal),#guidePanel:not([hidden]),#playlist:not([hidden]),#fork:not([hidden]),#sheet:not([hidden])')||
        (room==='garden'||room==='music')&&doc.querySelector('#settings:not([hidden])'))return paused;
     if(room==='map'){
       const light=!!doc.defaultView.mapMove;
@@ -278,7 +644,11 @@ function bodyControl(site){
   function step(p,now,aspect,ctx){
     const {key,doc}=ctx;
     if(doc!==lastDoc||key!==mode){
-      stop();lastDoc=doc;mode=key;candidate='';
+      if(doc!==lastDoc){
+        exhibits.stop(true);
+        if(!['garden','japan','war'].includes(key))detail?.reset(true);
+      }else stop();
+      lastDoc=doc;mode=key;candidate='';
       // A long scene load must not require a new neutral pose if the
       // visitor already lowered both arms after acquiring control.
       if(fired)needsRest=true;
@@ -289,18 +659,15 @@ function bodyControl(site){
     lastPose=now;
     const a=p[11],b=p[12],x0=(a.x+b.x)/2,y0=(a.y+b.y)/2;
     const scale=Math.hypot((a.x-b.x)*aspect,a.y-b.y);
-    if(scale<.055){stop();return 'Face the camera.'}
+    if(scale<.055&&(!['war','japan','book'].includes(key)||scale<.024||
+        Math.abs((a.z??0)-(b.z??0))*aspect<.06)){stop();return 'Face the camera.'}
     const tilt=(a.x>b.x?b.y-a.y:a.y-b.y)/scale;
     function arm(i){
-      const s=p[i],e=p[i+2],w=p[i+4],out=s.x>x0?1:-1;
-      const seen=q=>q&&Number.isFinite(q.x+q.y)&&(q.visibility??1)>.47;
-      const height=(s.y-w.y)/scale,dx=out*(w.x-s.x)*aspect/scale;
-      const visible=seen(w)&&Math.hypot(height,dx)<2.45;
-      const elbow=seen(e)&&out*(e.x-s.x)*aspect/scale>.42&&Math.abs(e.y-s.y)<.51*scale;
-      const high=visible&&height>.65;
-      const side=visible&&dx>(walking?.42:.60)&&height>-.8&&height<.68;
-      return {w,high,side:side||(!visible&&key==='map'&&elbow),dx,
-        aim:visible&&(dx>.35||height>-.38)&&height<1.25};
+      const s=p[i],w=p[i+4];
+      if(!w||!Number.isFinite(w.x+w.y)||(w.visibility??1)<.47)return {high:false,side:false};
+      const height=(s.y-w.y)/scale,dx=Math.sign(s.x-x0)*(w.x-s.x)*aspect/scale;
+      const visible=Math.hypot(height,dx)<2.45;
+      return {high:visible&&height>.65,side:visible&&dx>.60&&height>-.8&&height<.68};
     }
     const l=arm(11),r=arm(12),both=l.high&&r.high;
     const calm=!l.high&&!r.high&&!l.side&&!r.side;
@@ -310,13 +677,14 @@ function bodyControl(site){
       if(restAt===null||now-restAt<85)return 'Lower both arms and stand upright.';
       needsRest=false;baseline=Math.max(-.14,Math.min(.14,tilt));fired=false;flatAt=null;
     }
+    if(key!=='home'&&key!=='music')return exhibits.step(p,now,aspect,key,doc,x0,y0,scale);
     const lean=tilt-baseline;
     const flat=Math.abs(lean)<.105;
     if(calm&&flat){
       if(flatAt===null)flatAt=now;
       if(now-flatAt>=100)fired=false;
     }else flatAt=null;
-    const turn=['japan','war','book','music'].includes(key)&&calm&&Math.abs(lean)>.195;
+    const turn=key==='music'&&calm&&Math.abs(lean)>.195;
     const single=both?'up':turn?lean>0?'right':'left':'';
     if(single!==candidate){candidate=single;start=now}
     if(single||fired){
@@ -327,60 +695,15 @@ function bodyControl(site){
         const next=single==='right';
         if(both){
           if(key==='home')doc.defaultView.HistoryCapsules.command('next','motion');
-          if(key==='map'||key==='book')click(doc.defaultView.mapMove?'book-switch':key==='map'?'book-open':'book-close');
-          if(key==='garden')click('water');
           if(key==='music')click('play');
         }else if(key==='music'){
           const view=doc.defaultView;
           if(!view || typeof view.riotPortraitStep!=='function' || view.riotPortraitStep(next?1:-1)!==true)
             doc.querySelector(next?'[data-scene="city"]':'[data-scene="sphere"]')?.click();
         }
-        else if(key==='book'&&doc.defaultView.mapMove)doc.defaultView.mapMove(next?'next':'prev');
-        else click((key==='book'?'book-':'')+(next?'next':'prev'));
       }
       return fired?'Lower your arms and return to center.':hints[key];
     }
-    if(key==='map'&&(l.side||r.side)&&!l.high&&!r.high){
-      if(walkAt===null)walkAt=now;
-      if(now-walkAt<58)return 'Keep one arm out to the side.';
-      walking=true;
-      return move(doc,'walk')==='end'?'End of the trail. Tap Back to Start to return.':'Walking. Lower your arm to stop.';
-    }
-    const aiming=['japan','war','garden'].includes(key);
-    let hand=pen?.hand;
-    if(!hand||(hand===11?!l.aim:!r.aim)){
-      hand=l.side||r.side?(l.side&&(!r.side||l.dx>r.dx)?11:12):null;
-      if(hand!==pen?.hand)stop();
-    }
-    if(aiming&&hand){
-      const wrist=p[hand+4];
-      const x=cap(.5+(x0-wrist.x)*aspect/scale*.285);
-      const y=cap(.42+(wrist.y-y0)/scale*.63);
-      const alpha=pen?1-Math.exp(-(now-pen.t)/60):1;
-      pen={hand,x:pen?pen.x+(x-pen.x)*alpha:x,y:pen?pen.y+(y-pen.y)*alpha:y,t:now};
-      if(key==='garden'){
-        const g=doc.defaultView.gardenVision?.g;
-        if(!g)return 'Loading the garden…';
-        if(!marker){
-          marker=doc.createElement('i');
-          marker.style.cssText='position:fixed;pointer-events:none;z-index:1000;width:35px;height:35px;border:2px solid #fffdf2;border-radius:50%;box-shadow:0 0 0 1px #15433888,0 2px 8px #19332966;transform:translate(-50%,-50%)';
-          doc.body.appendChild(marker);
-        }
-        marker.style.left=pen.x*100+'%';marker.style.top=pen.y*100+'%';
-        if(!seed||Math.hypot(seed.x-pen.x,seed.y-pen.y)>(seed.planted?.115:.075)){
-          seed={x:pen.x,y:pen.y,time:now};
-        }
-        if(!seed.planted&&now-seed.time>=460){
-          g.record();g.seedAt(pen.x*g.w,pen.y*g.h,-1);
-          seed.planted=true;
-        }
-        marker.style.background='conic-gradient(#ffd572cc '+Math.min(360,(now-seed.time)*360/460)+'deg,transparent 0)';
-        return seed.planted?'Move to a new spot and hold still to plant another flower.':'Hold your wrist still for half a second to plant.';
-      }
-      brush=true;doc.defaultView.capsuleMotionPoint?.(pen.x,pen.y,true);
-      return key==='japan'?'Move your arm to aim. Lower it and lean to change posters.':'Move your arm to brush. Lower it and lean to change posters.';
-    }
-    stop();
     return hints[key];
   }
   return {context,step,stop,reset,hints};
@@ -392,11 +715,11 @@ function bodyControl(site){
  const site=id('site'),video=id('video'),overlay=id('overlay'),help=id('help'),devices=id('devices');
  const start=id('start'),state=id('state'),cue=id('cue'),release=id('release');
  const names=['map','music','war','japan','garden'];
- const total=8359749,controller=bodyControl(site),lock=createBodyLock();
+ const total=8359749,detail=bodyHands(site,video),controller=bodyControl(site,detail),lock=createBodyLock();
  let session=0,stream=null,worker=null,ready=false,active=false,bytes=0;
  let busy=false,raf=0,lastTime=-1,lastResult=0,sent=0,deadline=0;
  let chosen='',failed=false,room='';
- site.src='index.html?v=38&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ site.src='index.html?v=39&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
  function label(a,b,on=false){
    if(state.textContent!==a)state.textContent=a;
    if(cue.textContent!==b)cue.textContent=b;
@@ -406,8 +729,9 @@ function bodyControl(site){
    const ctx=controller.context();
    if(ctx.room&&room!==ctx.room){
      room=ctx.room;document.body.dataset.work=room;
+     if(!['garden','japan','war'].includes(room))detail.reset(true);
      const hash=names.includes(room)?'#'+room:'';
-     id('original').href='./?v=38'+hash;
+     id('original').href='./?v=39'+hash;
      history.replaceState(null,'',location.pathname+location.search+hash);
      if(ctx.host)ctx.host.body.dataset.gestures=ready?'ready':'off';
    }
@@ -430,7 +754,7 @@ function bodyControl(site){
  }
  function end(message){
    ++session;active=false;ready=false;failed=!!message;
-   reset();busy=false;cancelAnimationFrame(raf);clearTimeout(deadline);
+   reset();detail.reset(true);busy=false;cancelAnimationFrame(raf);clearTimeout(deadline);
    if(worker)worker.terminate();
    worker=null;
    if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -449,7 +773,7 @@ function bodyControl(site){
    g.lineWidth=1;g.strokeStyle='#fff9';g.setLineDash([6,5]);g.strokeRect(.32*w,5,.36*w,h-10);g.setLineDash([]);
    for(const p of poses){
      g.lineWidth=p===target?4:2;g.strokeStyle=p===target?'#66ffd4':'#ffda82';
-     for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16]]){
+     for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[24,26],[25,27],[26,28]]){
        if(!p[a]||!p[b]||p[a].visibility<.45||p[b].visibility<.45)continue;
        g.beginPath();g.moveTo((1-p[a].x)*w,p[a].y*h);g.lineTo((1-p[b].x)*w,p[b].y*h);g.stroke();
      }
@@ -461,6 +785,7 @@ function bodyControl(site){
    draw(poses,person.pose,aspect);
    const ctx=current();
    if(help.open){controller.reset();return}
+   if(['garden','war','japan'].includes(ctx.key))detail.start();
    if(person.state==='locked'){
      const text=controller.step(person.pose,t,aspect,ctx);
      label('Tracking',text||'Face the screen.',true);

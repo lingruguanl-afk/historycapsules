@@ -466,7 +466,7 @@ visit(0,'map');
     lite?['Pinch','Open book']:['Swipe','Turn page']
   ];
   var motion=[['Raise hand','Walk'],['Lower hand','Stop'],['Wave left','Go back'],['Wave right','Go ahead']];
-  var body=[['Extend arm','Walk'],['Lower arm','Stop'],['Both arms up','Book'],['Lean L or R','Turn page']];
+  var body=[['Step in place','Walk'],['Stand still','Stop'],['Spread arms','Book'],['Turn L / R','Turn page']];
   function updateHints(){
     var simple=false;
     try{simple=!!(host&&host.CapsuleCamera&&host.CapsuleCamera.active())}catch(e){}
