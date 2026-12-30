@@ -94,7 +94,7 @@ dialog{overflow:auto}
 }
 
 
-</style></head>
+</style><style>body.inline-nav #bar{display:none}</style></head>
 <body>
 <header id="bar">
  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.1" aria-hidden="true">
@@ -128,7 +128,7 @@ dialog{overflow:auto}
    <p>Face forward between turns. Lower your arms before spreading them again. For music, lean by dropping one shoulder.</p>
   </div>
  </div>
- <footer><a id="original" href="./?v=39#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
+ <footer><a id="original" href="./?v=40#map">Use hand gestures</a><a href="pose-notice.txt" target="_blank" rel="noopener">MediaPipe license</a></footer>
 </dialog>
 <script>
 // Track one visitor by the shoulder line, without requiring hips or feet.
@@ -719,19 +719,72 @@ function bodyControl(site,detail=null){
  let session=0,stream=null,worker=null,ready=false,active=false,bytes=0;
  let busy=false,raf=0,lastTime=-1,lastResult=0,sent=0,deadline=0;
  let chosen='',failed=false,room='';
- site.src='index.html?v=39&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ site.src='index.html?v=40&gestures=0&quality=low#'+(names.includes(location.hash.slice(1))?location.hash.slice(1):'map');
+ // Use the work's own navigation so the camera doesn't displace the artwork.
+ let inline=null;
+ function mountBar(host,key){
+   const use=host&&['japan','war','map'].includes(key);
+   if(use&&(!inline||inline.host!==host)){
+     const list=host.getElementById('viewer-list');
+     const icon=host.querySelector('#viewer-hands svg');
+     if(!list||!icon)return;
+     const action=host.createElement('button'),guide=host.createElement('button');
+     const output=host.createElement('span'),name=host.createElement('span');
+     action.type=guide.type='button';
+     action.id='track-action';guide.id='track-help';output.id='track-info';
+     guide.setAttribute('aria-haspopup','dialog');
+     guide.setAttribute('aria-label','How to move');
+     guide.title='How to move';guide.textContent='?';
+     output.setAttribute('role','status');
+     action.append(icon.cloneNode(true),name);
+     action.onclick=()=>start.click();
+     guide.onclick=()=>id('guide').click();
+     list.before(action,guide);
+     host.querySelector('.bar-note').after(output);
+     inline={host,action,name,guide,output};
+     syncBar();
+   }
+   document.body.classList.toggle('inline-nav',!!(use&&inline&&inline.host===host));
+ }
+ function syncBar(){
+   if(!inline)return;
+   const {action,name,output}=inline;
+   const message=state.textContent;
+   const pressed=start.getAttribute('aria-pressed');
+   const text=start.textContent;
+   if(name.textContent!==text){
+     name.textContent=text;
+     action.setAttribute('aria-label',text);
+     action.title=text;
+   }
+   if(action.getAttribute('aria-pressed')!==pressed)action.setAttribute('aria-pressed',pressed);
+   const info=message==='Off'?'':message;
+   const tip=info?cue.textContent:'';
+   if(output.dataset.state!==info||output.title!==tip){
+     output.dataset.state=info;output.title=tip;
+     output.toggleAttribute('data-prompt',!!info&&(info!=='Tracking'||/Step back|Lower both|Loading hand|tracking unavailable/i.test(tip)));
+     output.textContent=info;
+     if(info){
+       const line=inline.host.createElement('span');
+       line.textContent=tip;output.append(line);
+     }
+   }
+ }
+
  function label(a,b,on=false){
    if(state.textContent!==a)state.textContent=a;
    if(cue.textContent!==b)cue.textContent=b;
    if(state.hasAttribute('data-on')!==on)state.toggleAttribute('data-on',on);
+   syncBar();
  }
  function current(){
    const ctx=controller.context();
+   mountBar(ctx.host,ctx.room);
    if(ctx.room&&room!==ctx.room){
      room=ctx.room;document.body.dataset.work=room;
      if(!['garden','japan','war'].includes(room))detail.reset(true);
      const hash=names.includes(room)?'#'+room:'';
-     id('original').href='./?v=39'+hash;
+     id('original').href='./?v=40'+hash;
      history.replaceState(null,'',location.pathname+location.search+hash);
      if(ctx.host)ctx.host.body.dataset.gestures=ready?'ready':'off';
    }
